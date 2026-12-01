@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import gsap from "gsap";
-import { arriveAt } from "./arrival";
+import { arriveAt, beforeArrive } from "./arrival";
 import { STAGE_STEPS } from "./stageSteps";
 import { haptic } from "../utils/haptic";
 
 type Args = {
   stage: RefObject<HTMLElement | null>;
   enabled: boolean;
+  canNavigate?: boolean;
   settled?: boolean;
   reducedMotion: boolean;
   onSceneChange?: (sceneId: string) => void;
@@ -28,6 +29,7 @@ type Args = {
 export function useStageTransitions({
   stage,
   enabled,
+  canNavigate = true,
   settled: _settled = true,
   reducedMotion,
   onSceneChange,
@@ -36,6 +38,7 @@ export function useStageTransitions({
   const [currentStep, setCurrentStep] = useState(0);
   const currentStepRef = useRef(0);
   const isTransitioningRef = useRef(false);
+  const activeTimelineRef = useRef<gsap.core.Timeline | null>(null);
   const autoTimerRef = useRef<number | null>(null);
   const hasAutoAdvancedRef = useRef(false);
 
@@ -47,9 +50,9 @@ export function useStageTransitions({
   }, []);
 
   // Store latest props in a ref for safe, zero-dependency callbacks
-  const propsRef = useRef({ stage, enabled, reducedMotion, onSceneChange, onStepChange });
+  const propsRef = useRef({ stage, enabled, canNavigate, reducedMotion, onSceneChange, onStepChange });
   useEffect(() => {
-    propsRef.current = { stage, enabled, reducedMotion, onSceneChange, onStepChange };
+    propsRef.current = { stage, enabled, canNavigate, reducedMotion, onSceneChange, onStepChange };
   });
 
   // Direct programmatic jump to any step
@@ -57,9 +60,10 @@ export function useStageTransitions({
     clearAutoTimer();
     hasAutoAdvancedRef.current = true;
 
-    const { stage: stageRef, enabled: isEnabled, reducedMotion: isReduced, onSceneChange: notifyScene, onStepChange: notifyStep } = propsRef.current;
+    const { stage: stageRef, enabled: isEnabled, canNavigate: navigationAllowed, reducedMotion: isReduced, onSceneChange: notifyScene, onStepChange: notifyStep } = propsRef.current;
     const stageEl = stageRef.current;
     if (!isEnabled || !stageEl) return;
+    if (!navigationAllowed && !force) return;
     if (targetStep < 0 || targetStep >= STAGE_STEPS.length) return;
     if (targetStep === currentStepRef.current && !force) return;
     if (isTransitioningRef.current && !force) return;
@@ -399,6 +403,10 @@ export function useStageTransitions({
     let isTrackingTouch = false;
 
     const onTouchStart = (e: TouchEvent) => {
+      if (!propsRef.current.canNavigate) {
+        isTrackingTouch = false;
+        return;
+      }
       clearAutoTimer();
       hasAutoAdvancedRef.current = true;
       if (e.touches.length !== 1) return;
@@ -413,6 +421,12 @@ export function useStageTransitions({
     };
 
     const onTouchMove = (e: TouchEvent) => {
+      if (!propsRef.current.canNavigate) {
+        if (e.cancelable) {
+          e.preventDefault();
+        }
+        return;
+      }
       if (!isTrackingTouch) return;
       const target = e.target as HTMLElement | null;
       if (target?.closest(".scratch, canvas, [data-lenis-prevent], .scene-two__scratch")) {
@@ -441,6 +455,10 @@ export function useStageTransitions({
     };
 
     const onTouchEnd = (e: TouchEvent) => {
+      if (!propsRef.current.canNavigate) {
+        isTrackingTouch = false;
+        return;
+      }
       if (!isTrackingTouch) return;
       isTrackingTouch = false;
       if (strokeTriggered) return;
@@ -464,6 +482,10 @@ export function useStageTransitions({
     // Wheel event (desktop) with 280ms throttle
     let lastWheelTime = 0;
     const onWheel = (e: WheelEvent) => {
+      if (!propsRef.current.canNavigate) {
+        e.preventDefault();
+        return;
+      }
       clearAutoTimer();
       hasAutoAdvancedRef.current = true;
       const target = e.target as HTMLElement | null;
@@ -485,6 +507,12 @@ export function useStageTransitions({
 
     // Keyboard navigation
     const onKeyDown = (e: KeyboardEvent) => {
+      if (!propsRef.current.canNavigate) {
+        if (["ArrowDown", "PageDown", " ", "ArrowUp", "PageUp"].includes(e.key)) {
+          e.preventDefault();
+        }
+        return;
+      }
       clearAutoTimer();
       hasAutoAdvancedRef.current = true;
       if (["ArrowDown", "PageDown", " "].includes(e.key)) {
@@ -499,6 +527,7 @@ export function useStageTransitions({
     // Scroll-cue click / tap handler
     const cue = stageEl.querySelector<HTMLElement>(".scroll-cue");
     const onCueClick = () => {
+      if (!propsRef.current.canNavigate) return;
       clearAutoTimer();
       hasAutoAdvancedRef.current = true;
       nextStep();

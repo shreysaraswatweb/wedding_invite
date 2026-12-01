@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { CinematicSequence } from "./components/CinematicSequence/CinematicSequence";
 import { Stage } from "./components/Stage/Stage";
@@ -25,6 +25,7 @@ export default function App() {
   const [muted, setMuted] = useState(true);
   const [heroTextRevealed, setHeroTextRevealed] = useState(false);
   const userMutedRef = useRef(false);
+  const handleHeroReveal = useCallback(() => setHeroTextRevealed(true), []);
 
   // Initialize Lenis inertial smooth scrolling
   useEffect(() => {
@@ -247,7 +248,7 @@ export default function App() {
           settled={true}
           reducedMotion={reducedMotion}
           stage={stageRef}
-          onHeroReveal={() => setHeroTextRevealed(true)}
+          onHeroReveal={handleHeroReveal}
         />
         <Programmes active={true} reducedMotion={reducedMotion} stage={stageRef} />
         <WarmRegards active={true} reducedMotion={reducedMotion} stage={stageRef} />

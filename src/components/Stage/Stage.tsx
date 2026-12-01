@@ -32,6 +32,7 @@ export function Stage({
   const { goToStep, nextStep } = useStageTransitions({
     stage: stageRef,
     enabled: active,
+    canNavigate: controlsVisible,
     settled,
     reducedMotion,
     onSceneChange,

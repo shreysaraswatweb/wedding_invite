@@ -3,6 +3,7 @@ import { stageSnapBeats } from "./stageLayout";
 export type ArrivalHandler = (ctx: { first: boolean }) => Promise<void> | void;
 
 const handlers = new Map<string, Set<ArrivalHandler>>();
+const beforeHandlers = new Map<string, Set<() => void>>();
 const played = new Set<string>();
 const inflight = new Map<string, Promise<void>>();
 
@@ -50,6 +51,31 @@ export function beatIdAtProgress(progress: number) {
 
 export function noteProgress(progress: number) {
   currentBeat = beatIdAtProgress(progress);
+}
+
+export function onBeforeArrive(id: string, handler: () => void) {
+  let set = beforeHandlers.get(id);
+  if (!set) {
+    set = new Set();
+    beforeHandlers.set(id, set);
+  }
+  set.add(handler);
+  return () => {
+    set.delete(handler);
+    if (set.size === 0) beforeHandlers.delete(id);
+  };
+}
+
+export function beforeArrive(id: string) {
+  const set = beforeHandlers.get(id);
+  if (!set || set.size === 0) return;
+  for (const handler of Array.from(set)) {
+    try {
+      handler();
+    } catch (err) {
+      console.error("Before-arrive handler error:", err);
+    }
+  }
 }
 
 export function onArrival(id: string, handler: ArrivalHandler) {

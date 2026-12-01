@@ -78,13 +78,13 @@ export function CinematicSequence({
     if (!active) return;
     const fadeTimer = window.setTimeout(() => {
       setGaneshaFading(true);
-    }, 4300);
+    }, 4000);
     const playTimer = window.setTimeout(() => {
       setVideo1Paused(false);
-    }, 4600);
+    }, 5400);
     const removeTimer = window.setTimeout(() => {
       setGaneshaGone(true);
-    }, 6300);
+    }, 5800);
     return () => {
       window.clearTimeout(fadeTimer);
       window.clearTimeout(playTimer);
