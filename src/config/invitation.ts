@@ -88,6 +88,18 @@ export type RsvpConfig = {
   background: string;
 };
 
+export type ParentPersonDetails = {
+  name: string;
+  relationPrefix: string;
+  parentOne: string;
+  parentTwo: string;
+};
+
+export type CoupleDetailsConfig = {
+  groom: ParentPersonDetails;
+  bride: ParentPersonDetails;
+};
+
 export type InvitationConfig = {
   card: {
     cover: string;
@@ -112,6 +124,8 @@ export type InvitationConfig = {
     second: string;
     invitationLine: string;
   };
+  /** Formal invitation couple & parent names stored centrally for the invitation card. */
+  coupleDetails: CoupleDetailsConfig;
   logo: string;
   /** Plays as soon as the guest opens the invitation. */
   song: {
@@ -190,19 +204,33 @@ export const invitation: InvitationConfig = {
     liner: "/images/envelope.jpg",
     prompt: "Tap to Open",
     skipLabel: "Skip",
-    names: "P & L",
+    names: "V & S",
     sealImage: "/images/seal.png",
     titleImage: "/images/pl-wedding-script.png",
   },
   seal: {
-    letters: ["L", "P"],
-    ariaLabel: "Open the invitation — LP wax seal",
+    letters: ["V", "S"],
+    ariaLabel: "Open the invitation — VS wax seal",
   },
   couplePhoto: "/images/couple.png",
   coupleNames: {
     first: "Vaibhav",
     second: "Sanskruti",
     invitationLine: "ARE GETTING MARRIED",
+  },
+  coupleDetails: {
+    groom: {
+      name: "Vaibhav",
+      relationPrefix: "S/o",
+      parentOne: "Mrs. Suvarna",
+      parentTwo: "Mr. Nilesh Nachankar",
+    },
+    bride: {
+      name: "Sanskruti",
+      relationPrefix: "D/o",
+      parentOne: "Mrs. Neelam",
+      parentTwo: "Mr. Prafull Zade",
+    },
   },
   logo: "/images/vs-peacock-logo.png",
   song: {
@@ -247,24 +275,24 @@ export const invitation: InvitationConfig = {
   },
   venue: {
     heading: "The Wedding Venue",
-    name: "Chopra Farms & Resorts",
-    address: "Vill Dhumaspur, Gurugram",
+    name: "Queens Land Celebration Lawn & Banquet",
+    address: "Nagpur",
     background: "/images/scene-1.jpg",
-    mapQuery: "Chopra Farms & Resorts, Vill Dhumaspur, Gurugram",
+    mapQuery: "Queens Land Celebration Lawn & Banquet, Nagpur",
     mapImage: "/images/venue-map.png",
   },
   rsvp: {
     heading: "RSVP",
-    hosts: "Kriti & Ajinkya",
+    hosts: "The Nachankar & Zade Families",
     closing: "With best compliments from",
-    closingFrom: "Alex",
+    closingFrom: "The Nachankar Family",
     background: "/images/scene-1.jpg",
   },
   scenes: [
     {
       id: "title-sequence",
       background: "/images/scene-1.jpg",
-      title: "The P & L Wedding",
+      title: "The V & S Wedding",
       // Hand-lettered script supplied by the couple (transparent PNG, ink colour).
       titleImage: "/images/pl-wedding-script.png",
       supportingText: "",

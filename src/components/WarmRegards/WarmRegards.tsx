@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import gsap from "gsap";
-import { onArrival } from "../../stage/arrival";
+import { onArrival, onBeforeArrive } from "../../stage/arrival";
 import cardBg from "../../assests/wedding_invite_assests/2.jpg";
 import peacockLogo from "/images/vs-peacock-logo.png";
 import namasteLotus from "/images/namaste-lotus.png";
@@ -35,12 +35,17 @@ export function WarmRegards({ active, reducedMotion }: WarmRegardsProps) {
         .fromTo(family, { opacity: 0, y: 12, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.75 }, "+=0.12")
         .fromTo(lotus, { opacity: 0, y: 16, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.8 }, "+=0.15");
 
+      const unsubBefore = onBeforeArrive("warm-regards", () => {
+        tl.pause(0);
+      });
+
       const unsub = onArrival("warm-regards", () => {
         tl.restart();
       });
 
       return () => {
         tl.kill();
+        unsubBefore();
         unsub();
       };
     }, rootRef);

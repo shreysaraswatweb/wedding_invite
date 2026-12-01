@@ -18,13 +18,13 @@ type Args = {
  * Master One-Stroke Chapter Controller.
  *
  * 7-Chapter Flow:
- * 0: The P&L Wedding (Opening calligraphy script & garden pavilion)
- * 1: Bride & Groom (Hero portrait, arch, names & petal burst)
- * 2: Countdown to Forever (Dusk gateway, scratch card & live timer)
- * 3: 11 December (Sagai, Mehndi, Dinner)
- * 4: 12 December (Haldi, Sehra Bandi, Dinner)
- * 5: Venue (Chopra Farms & Resorts, Google Maps)
- * 6: RSVP (Kriti & Ajinkya, Alex compliments)
+ * 0: Hero (Vaibhav & Sanskruti entrance)
+ * 1: Formal Invitation (Vaibhav & Sanskruti & parents)
+ * 2: Countdown to Forever (Scratch card & live timer)
+ * 3: Haldi Ceremony
+ * 4: Wedding Ceremony
+ * 5: Reception
+ * 6: Warm Regards (The Nachankar Family)
  */
 export function useStageTransitions({
   stage,
@@ -79,6 +79,12 @@ export function useStageTransitions({
     currentStepRef.current = to;
     setCurrentStep(to);
     notifyStep?.(to);
+
+    // Reset the arriving step's inner reveal animations BEFORE transitioning it into view
+    // so previous content never flashes for a split second before replaying.
+    beforeArrive(STAGE_STEPS[to].id);
+
+    activeTimelineRef.current?.kill();
 
     // DOM layer references
     const cinemaEl = stageEl.querySelector<HTMLElement>('[data-stage-scene="cinema"]');
@@ -171,12 +177,18 @@ export function useStageTransitions({
           }
         }
 
+        // Rewind the departed step's inner reveal timeline now that it is hidden
+        if (from !== to) {
+          beforeArrive(STAGE_STEPS[from].id);
+        }
+
         // Inform arrival triggers
         const targetStepObj = STAGE_STEPS[to];
         notifyScene?.(targetStepObj.sceneId);
         void arriveAt(targetStepObj.id);
       },
     });
+    activeTimelineRef.current = tl;
 
     // CASE 1: Moving within Cinema (0: Hero <-> 1: Page 2 Invitation <-> 2: Countdown)
     if (fromLayer === cinemaEl && toLayer === cinemaEl) {
@@ -364,7 +376,7 @@ export function useStageTransitions({
     const stageEl = stage.current;
     if (!enabled || !stageEl) return;
 
-    // Initialize layers: Step 0 (Hero: Lakshay & Prerna) is active, all others hidden
+    // Initialize layers: Step 0 (Hero: Vaibhav & Sanskruti) is active, all others hidden
     const cinemaEl = stageEl.querySelector<HTMLElement>('[data-stage-scene="cinema"]');
     const warmRegardsEl = stageEl.querySelector<HTMLElement>('[data-stage-scene="warm-regards"]');
 

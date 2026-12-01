@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import gsap from "gsap";
-import { onArrival } from "../stage/arrival";
+import { onArrival, onBeforeArrive } from "../stage/arrival";
 
 type Args = {
   root: RefObject<HTMLElement | null>;
@@ -17,9 +17,9 @@ type Args = {
  * Features the Opening Hero Page over Video 1:
  * Choreographed one-by-one fade in transition:
  * 1. Logo floats down and fades in
- * 2. Groom's name ("Lakshay") unblurs with letter-spacing collapse
+ * 2. Groom's name ("Vaibhav") unblurs with letter-spacing collapse
  * 3. Gilded "&" bounces in
- * 4. Bride's name ("Prerna") unblurs with letter-spacing collapse
+ * 4. Bride's name ("Sanskruti") unblurs with letter-spacing collapse
  * 5. Wedding line ("Are Getting Married") floats up and fades in
  */
 export function useSceneScroll({
@@ -141,7 +141,7 @@ export function useSceneScroll({
 
       // Distinct 3-Stage Reveal Timeline:
       // Stage 1: Logo revealed all by itself, then settles.
-      // Stage 2: Names & gilded botanical '&' revealed ("Lakshay & Prerna"), then settle.
+      // Stage 2: Names & gilded botanical '&' revealed ("Vaibhav & Sanskruti"), then settle.
       // Stage 3: "ARE GETTING MARRIED" + ornamental filigree divider reveal together.
       const namesReveal = gsap.timeline({
         paused: true,
@@ -208,7 +208,7 @@ export function useSceneScroll({
           .to([marriedText, heroDivider].filter(Boolean), { opacity: 1, duration: 0.4 }, "+=0.2");
       }
 
-      // --- Page 2: Formal Invitation Reveal (Paramveer & Barkha) ---
+      // --- Page 2: Formal Invitation Reveal (Vaibhav & Sanskruti) ---
       const blessingEl = formalCard?.querySelector<HTMLElement>(".scene-formal-card__blessing");
       const personEls = formalCard?.querySelectorAll<HTMLElement>(".scene-formal-card__person");
       const groomName = personEls?.[0]?.querySelector<HTMLElement>(".scene-formal-card__name");
@@ -607,6 +607,28 @@ export function useSceneScroll({
         }
       }
 
+      // Rewind reveal timelines BEFORE a step transitions back into view (prevents blink)
+      const unsubBeforeHero = onBeforeArrive("hero", () => {
+        if (videoCompletedRef.current) {
+          namesRevealRef.current?.pause(0);
+        }
+      });
+      const unsubBeforeInvitation = onBeforeArrive("invitation", () => {
+        invitationRevealRef.current?.pause(0);
+      });
+      const unsubBeforeCountdown = onBeforeArrive("countdown", () => {
+        countdownRevealRef.current?.pause(0);
+      });
+      const unsubBeforeCelebrations = onBeforeArrive("celebrations", () => {
+        haldiRevealRef.current?.pause(0);
+      });
+      const unsubBeforeCeremonyFour = onBeforeArrive("ceremony-four", () => {
+        weddingRevealRef.current?.pause(0);
+      });
+      const unsubBeforeCeremonyFive = onBeforeArrive("ceremony-five", () => {
+        receptionRevealRef.current?.pause(0);
+      });
+
       // Event listener for arriving back at the hero chapter (Page 1)
       const unsubHero = onArrival("hero", () => {
         if (namesRevealRef.current && videoCompletedRef.current) {
@@ -633,7 +655,6 @@ export function useSceneScroll({
       // Event listener for arriving at the celebrations / Haldi chapter (Page 4)
       const unsubCelebrations = onArrival("celebrations", () => {
         window.dispatchEvent(new Event("resize"));
-        weddingRevealRef.current?.pause(0);
         if (haldiRevealRef.current) {
           haldiRevealRef.current.restart();
         }
@@ -642,7 +663,6 @@ export function useSceneScroll({
       // Event listener for arriving at ceremony 4 (Page 5)
       const unsubCeremonyFour = onArrival("ceremony-four", () => {
         window.dispatchEvent(new Event("resize"));
-        receptionRevealRef.current?.pause(0);
         if (weddingRevealRef.current) {
           weddingRevealRef.current.restart();
         }
@@ -651,7 +671,6 @@ export function useSceneScroll({
       // Event listener for arriving at ceremony 5 (Page 6)
       const unsubCeremonyFive = onArrival("ceremony-five", () => {
         window.dispatchEvent(new Event("resize"));
-        weddingRevealRef.current?.pause(0);
         if (receptionRevealRef.current) {
           receptionRevealRef.current.restart();
         }
@@ -670,6 +689,12 @@ export function useSceneScroll({
         weddingRevealRef.current = null;
         receptionReveal.kill();
         receptionRevealRef.current = null;
+        unsubBeforeHero();
+        unsubBeforeInvitation();
+        unsubBeforeCountdown();
+        unsubBeforeCelebrations();
+        unsubBeforeCeremonyFour();
+        unsubBeforeCeremonyFive();
         unsubHero();
         unsubInvitation();
         unsubCountdown();

@@ -14,7 +14,7 @@ export type StageStep = {
 };
 
 export const STAGE_STEPS: StageStep[] = [
-  { id: "hero", sceneId: "cinema", label: "Lakshay & Prerna" },
+  { id: "hero", sceneId: "cinema", label: "Vaibhav & Sanskruti" },
   { id: "invitation", sceneId: "cinema", label: "Wedding Invitation" },
   { id: "countdown", sceneId: "cinema", label: "Countdown" },
   { id: "celebrations", sceneId: "cinema", label: "Haldi Ceremony" },

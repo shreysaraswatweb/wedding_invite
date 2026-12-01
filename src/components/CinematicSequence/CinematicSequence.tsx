@@ -66,7 +66,7 @@ export function CinematicSequence({
   const [ganeshaFading, setGaneshaFading] = useState(false);
   const [ganeshaGone, setGaneshaGone] = useState(false);
   const [, sceneTwo, ...later] = invitation.scenes;
-  const { wedding } = invitation;
+  const { wedding, coupleDetails } = invitation;
   const framed = Boolean(sceneTwo.artAspect);
   // "Countdown to Forever" → main word, a small linking word ("to"), and the rest.
   const [headingMain, ...headingWords] = sceneTwo.title.split(" ");
@@ -78,13 +78,13 @@ export function CinematicSequence({
     if (!active) return;
     const fadeTimer = window.setTimeout(() => {
       setGaneshaFading(true);
-    }, 4000);
+    }, 1800);
     const playTimer = window.setTimeout(() => {
       setVideo1Paused(false);
-    }, 5400);
+    }, 2800);
     const removeTimer = window.setTimeout(() => {
       setGaneshaGone(true);
-    }, 5800);
+    }, 4200);
     return () => {
       window.clearTimeout(fadeTimer);
       window.clearTimeout(playTimer);
@@ -121,7 +121,7 @@ export function CinematicSequence({
       inert={!active}
     >
       <div className="cinema__viewport">
-        {/* Page 1 (Lakshay & Prerna - Video 1): Paused ~5s while Ganeshji displays -> 19s forward -> Reveal logo & text at 15s -> Boomerang loop at 16.92s-19.0s */}
+        {/* Page 1 (Vaibhav & Sanskruti - Video 1): Paused ~2.8s while Ganeshji displays -> 19s forward -> Reveal logo & text at 15s -> Boomerang loop at 16.92s-19.0s */}
         <div className="scene-bg scene-bg--one">
           <SeamlessVideoBackground
             src={video1}
@@ -135,21 +135,30 @@ export function CinematicSequence({
             onVideoRendered={handleVideoRendered}
           />
         </div>
-        {/* Centered Ganeshji image shown during the initial ~5s pause */}
+        {/* Centered Ganeshji mantra & artwork shown during the initial 4s hold + 1.5s blur dissolve */}
         {active && !ganeshaGone && (
           <div
             className={`scene-ganesha ${ganeshaFading ? "is-fading" : ""}`}
             aria-hidden="true"
           >
-            <div className="scene-ganesha__wrap">
-              <div className="scene-ganesha__aura" />
-              <img
-                src="/images/ganeshji.png"
-                alt=""
-                className="scene-ganesha__img"
-                loading="eager"
-                decoding="sync"
-              />
+            <div className="scene-ganesha__content">
+              <p className="scene-ganesha__mantra">
+                <span className="scene-ganesha__word scene-ganesha__word--vermillion">•॥</span>
+                <span className="scene-ganesha__word scene-ganesha__word--saffron">श्री</span>
+                <span className="scene-ganesha__word scene-ganesha__word--vermillion">गणेशाय</span>
+                <span className="scene-ganesha__word scene-ganesha__word--saffron">नमः</span>
+                <span className="scene-ganesha__word scene-ganesha__word--vermillion">॥•</span>
+              </p>
+              <div className="scene-ganesha__wrap">
+                <div className="scene-ganesha__aura" />
+                <img
+                  src="/images/ganeshji.png"
+                  alt=""
+                  className="scene-ganesha__img"
+                  loading="eager"
+                  decoding="sync"
+                />
+              </div>
             </div>
           </div>
         )}
@@ -229,18 +238,18 @@ export function CinematicSequence({
 
             <div className="scene-formal-card__couple">
               <div className="scene-formal-card__person">
-                <h2 className="scene-formal-card__name">Paramveer</h2>
+                <h2 className="scene-formal-card__name">{coupleDetails.groom.name}</h2>
                 <p className="scene-formal-card__parents">
-                  <span>S/o Mrs. Prem Lata Yadav &amp;</span>
-                  <span>Mr. Girish Kumar</span>
+                  <span>{coupleDetails.groom.relationPrefix} {coupleDetails.groom.parentOne} &amp;</span>
+                  <span>{coupleDetails.groom.parentTwo}</span>
                 </p>
               </div>
 
               <div className="scene-formal-card__person">
-                <h2 className="scene-formal-card__name">Barkha</h2>
+                <h2 className="scene-formal-card__name">{coupleDetails.bride.name}</h2>
                 <p className="scene-formal-card__parents">
-                  <span>D/o Mrs. Sunita Jain &amp;</span>
-                  <span>Mr. Anand Jain</span>
+                  <span>{coupleDetails.bride.relationPrefix} {coupleDetails.bride.parentOne} &amp;</span>
+                  <span>{coupleDetails.bride.parentTwo}</span>
                 </p>
               </div>
             </div>
