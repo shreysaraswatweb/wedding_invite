@@ -135,13 +135,14 @@ export function CinematicSequence({
             onVideoRendered={handleVideoRendered}
           />
         </div>
-        {/* Centered Ganeshji mantra & artwork shown during the initial 4s hold + 1.5s blur dissolve */}
+        {/* Centered Ganeshji mantra & artwork shown during the initial pause + gentle blur dissolve */}
         {active && !ganeshaGone && (
           <div
             className={`scene-ganesha ${ganeshaFading ? "is-fading" : ""}`}
             aria-hidden="true"
           >
             <div className="scene-ganesha__content">
+              <div className="scene-ganesha__halo" />
               <p className="scene-ganesha__mantra">
                 <span className="scene-ganesha__word scene-ganesha__word--vermillion">•॥</span>
                 <span className="scene-ganesha__word scene-ganesha__word--saffron">श्री</span>
@@ -150,7 +151,6 @@ export function CinematicSequence({
                 <span className="scene-ganesha__word scene-ganesha__word--vermillion">॥•</span>
               </p>
               <div className="scene-ganesha__wrap">
-                <div className="scene-ganesha__aura" />
                 <img
                   src="/images/ganeshji.png"
                   alt=""
@@ -158,6 +158,14 @@ export function CinematicSequence({
                   loading="eager"
                   decoding="sync"
                 />
+              </div>
+              <div className="scene-ganesha__shloka">
+                <p className="scene-ganesha__shloka-line">
+                  वक्रतुण्ड महाकाय सूर्यकोटि समप्रभः
+                </p>
+                <p className="scene-ganesha__shloka-line">
+                  निर्विघ्नं कुरु मे देव सर्वकार्येषु सर्वदा
+                </p>
               </div>
             </div>
           </div>
