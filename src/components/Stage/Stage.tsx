@@ -8,6 +8,7 @@ type StageProps = {
   active: boolean;
   settled?: boolean;
   reducedMotion: boolean;
+  showControls?: boolean;
   onSceneChange?: (sceneId: string) => void;
   children: ReactNode;
 };
@@ -21,10 +22,12 @@ export function Stage({
   active,
   settled = true,
   reducedMotion,
+  showControls = true,
   onSceneChange,
   children,
 }: StageProps) {
   const [activeStep, setActiveStep] = useState(0);
+  const controlsVisible = showControls || activeStep > 0;
 
   const { goToStep, nextStep } = useStageTransitions({
     stage: stageRef,
@@ -41,7 +44,11 @@ export function Stage({
         {children}
 
         {/* Elegant gold pagination dots */}
-        <nav className="stage__nav" aria-label="Invitation chapters">
+        <nav
+          className={`stage__nav ${controlsVisible ? "is-visible" : "is-hidden"}`}
+          aria-label="Invitation chapters"
+          aria-hidden={!controlsVisible}
+        >
           {STAGE_STEPS.map((step, idx) => (
             <button
               key={step.id}
@@ -50,6 +57,7 @@ export function Stage({
               onClick={() => goToStep(idx)}
               aria-label={`Go to ${step.label}`}
               aria-current={activeStep === idx ? "step" : undefined}
+              tabIndex={controlsVisible ? 0 : -1}
             />
           ))}
         </nav>
@@ -57,7 +65,7 @@ export function Stage({
         {/* Persistent gilded scroll cue on every page */}
         <button
           type="button"
-          className={`scroll-cue is-visible${activeStep === 1 ? " scroll-cue--emphasis" : ""}${reducedMotion ? " scroll-cue--reduced" : ""}`}
+          className={`scroll-cue ${controlsVisible ? "is-visible" : "is-hidden"}${activeStep === 1 ? " scroll-cue--emphasis" : ""}${reducedMotion ? " scroll-cue--reduced" : ""}`}
           onClick={() => {
             if (activeStep < STAGE_STEPS.length - 1) {
               nextStep();
@@ -66,6 +74,8 @@ export function Stage({
             }
           }}
           aria-label={activeStep < STAGE_STEPS.length - 1 ? "Scroll to next page" : "Scroll to top"}
+          aria-hidden={!controlsVisible}
+          tabIndex={controlsVisible ? 0 : -1}
         >
           <span className="scroll-cue__mark">
             <span className="scroll-cue__rule" aria-hidden="true" />

@@ -23,6 +23,7 @@ export default function App() {
   const stageRef = useRef<HTMLDivElement>(null);
   const songRef = useRef<HTMLAudioElement>(null);
   const [muted, setMuted] = useState(true);
+  const [heroTextRevealed, setHeroTextRevealed] = useState(false);
   const userMutedRef = useRef(false);
 
   // Initialize Lenis inertial smooth scrolling
@@ -239,12 +240,14 @@ export default function App() {
         active={true}
         settled={true}
         reducedMotion={reducedMotion}
+        showControls={heroTextRevealed}
       >
         <CinematicSequence
           active={true}
           settled={true}
           reducedMotion={reducedMotion}
           stage={stageRef}
+          onHeroReveal={() => setHeroTextRevealed(true)}
         />
         <Programmes active={true} reducedMotion={reducedMotion} stage={stageRef} />
         <WarmRegards active={true} reducedMotion={reducedMotion} stage={stageRef} />

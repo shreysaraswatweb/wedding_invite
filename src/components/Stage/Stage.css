@@ -60,6 +60,17 @@
   gap: 0.55rem;
   align-items: center;
   pointer-events: auto;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.8s ease-out,
+    visibility 0.8s ease-out;
+}
+
+.stage__nav.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none !important;
 }
 
 .stage__nav-dot {
@@ -122,13 +133,21 @@
   cursor: pointer;
   pointer-events: auto;
   opacity: 1;
+  visibility: visible;
   color: var(--gold-deep);
   transition:
-    opacity 0.4s ease,
+    opacity 0.8s ease-out,
+    visibility 0.8s ease-out,
     transform 0.4s ease;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;
+}
+
+.scroll-cue.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none !important;
 }
 
 .scroll-cue__mark {

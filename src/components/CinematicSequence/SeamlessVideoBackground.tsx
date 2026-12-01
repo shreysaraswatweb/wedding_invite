@@ -339,7 +339,7 @@ export function SeamlessVideoBackground({
     const onVisibilityChange = () => {
       if (document.hidden) {
         if (!hasCompletedFirstRun) vid.pause();
-      } else if (active) {
+      } else if (active && !paused) {
         if (!hasCompletedFirstRun) vid.play().catch(() => {});
       }
     };
@@ -566,7 +566,7 @@ export function SeamlessVideoBackground({
 
   return (
     <div
-      className={`seamless-video ${ambient ? "seamless-video--has-ambient seamless-video--ambient-white" : ""} ${className}`.trim()}
+      className={`seamless-video ${ambient ? "seamless-video--has-ambient seamless-video--ambient-white" : ""} ${hasRendered ? "is-rendered" : ""} ${className}`.trim()}
       aria-hidden="true"
     >
       {poster && (

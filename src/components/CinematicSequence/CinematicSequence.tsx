@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { invitation } from "../../config/invitation";
 import { haptic } from "../../utils/haptic";
 import { useSceneScroll } from "../../animations/useSceneScroll";
@@ -49,6 +49,7 @@ type CinematicSequenceProps = {
   reducedMotion: boolean;
   /** The fixed stage this scene is a layer of. */
   stage: RefObject<HTMLElement | null>;
+  onHeroReveal?: () => void;
 };
 
 export function CinematicSequence({
@@ -56,10 +57,14 @@ export function CinematicSequence({
   settled,
   reducedMotion,
   stage,
+  onHeroReveal,
 }: CinematicSequenceProps) {
   const rootRef = useRef<HTMLElement>(null);
   const [videoRendered, setVideoRendered] = useState(false);
   const [videoCompleted, setVideoCompleted] = useState(false);
+  const [video1Paused, setVideo1Paused] = useState(true);
+  const [ganeshaFading, setGaneshaFading] = useState(false);
+  const [ganeshaGone, setGaneshaGone] = useState(false);
   const [, sceneTwo, ...later] = invitation.scenes;
   const { wedding } = invitation;
   const framed = Boolean(sceneTwo.artAspect);
@@ -69,13 +74,32 @@ export function CinematicSequence({
   const headingRest = (headingLink ? headingWords.slice(1) : headingWords).join(" ");
   const frameStyle = { "--art-aspect": sceneTwo.artAspect ?? 1 } as CSSProperties;
 
+  useEffect(() => {
+    if (!active) return;
+    const fadeTimer = window.setTimeout(() => {
+      setGaneshaFading(true);
+    }, 4300);
+    const playTimer = window.setTimeout(() => {
+      setVideo1Paused(false);
+    }, 4600);
+    const removeTimer = window.setTimeout(() => {
+      setGaneshaGone(true);
+    }, 6300);
+    return () => {
+      window.clearTimeout(fadeTimer);
+      window.clearTimeout(playTimer);
+      window.clearTimeout(removeTimer);
+    };
+  }, [active]);
+
   const handleVideoRendered = useCallback(() => {
     setVideoRendered(true);
   }, []);
 
   const handleVideoCompleted = useCallback(() => {
     setVideoCompleted(true);
-  }, []);
+    onHeroReveal?.();
+  }, [onHeroReveal]);
 
   useSceneScroll({
     root: rootRef,
@@ -97,11 +121,12 @@ export function CinematicSequence({
       inert={!active}
     >
       <div className="cinema__viewport">
-        {/* Page 1 (Lakshay & Prerna - Video 1): 19s forward -> Reveal logo & text at 15s -> Boomerang loop at 16.92s-19.0s */}
+        {/* Page 1 (Lakshay & Prerna - Video 1): Paused ~5s while Ganeshji displays -> 19s forward -> Reveal logo & text at 15s -> Boomerang loop at 16.92s-19.0s */}
         <div className="scene-bg scene-bg--one">
           <SeamlessVideoBackground
             src={video1}
             active={active}
+            paused={video1Paused}
             revealTime={15.0}
             onReveal={handleVideoCompleted}
             boomerangStart={16.92}
@@ -110,6 +135,24 @@ export function CinematicSequence({
             onVideoRendered={handleVideoRendered}
           />
         </div>
+        {/* Centered Ganeshji image shown during the initial ~5s pause */}
+        {active && !ganeshaGone && (
+          <div
+            className={`scene-ganesha ${ganeshaFading ? "is-fading" : ""}`}
+            aria-hidden="true"
+          >
+            <div className="scene-ganesha__wrap">
+              <div className="scene-ganesha__aura" />
+              <img
+                src="/images/ganeshji.png"
+                alt=""
+                className="scene-ganesha__img"
+                loading="eager"
+                decoding="sync"
+              />
+            </div>
+          </div>
+        )}
         {/* Page 2 (Wedding Invitation): 2.jpg background */}
         <div className="scene-bg scene-bg--card">
           <img

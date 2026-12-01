@@ -537,31 +537,31 @@ export function useSceneScroll({
           receptionReveal.fromTo(
             receptionTitle,
             { opacity: 0, y: 16, scale: 0.94 },
-            { opacity: 1, y: 0, scale: 1, duration: 0.8, ease: "power2.out" },
-            3.5,
+            { opacity: 1, y: 0, scale: 1, duration: 0.65, ease: "power2.out" },
+            0.5,
           );
         }
         if (receptionDate) {
           receptionReveal.fromTo(
             receptionDate,
             { opacity: 0, y: 12 },
-            { opacity: 1, y: 0, duration: 0.7, ease: "power2.out" },
-            "+=0.2",
+            { opacity: 1, y: 0, duration: 0.55, ease: "power2.out" },
+            "-=0.25",
           );
         }
         if (receptionDivider) {
           receptionReveal.fromTo(
             receptionDivider,
             { opacity: 0, scaleX: 0 },
-            { opacity: 1, scaleX: 1, duration: 0.6, ease: "power2.inOut" },
-            "-=0.35",
+            { opacity: 1, scaleX: 1, duration: 0.45, ease: "power2.inOut" },
+            "-=0.3",
           );
         }
         if (receptionDay) {
           receptionReveal.fromTo(
             receptionDay,
             { opacity: 0, y: 10 },
-            { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" },
+            { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" },
             "-=0.2",
           );
         }
@@ -569,15 +569,15 @@ export function useSceneScroll({
           receptionReveal.fromTo(
             receptionVenue,
             { opacity: 0, y: 14, scale: 0.97 },
-            { opacity: 1, y: 0, scale: 1, duration: 0.75, ease: "power2.out" },
-            "+=0.15",
+            { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power2.out" },
+            "-=0.15",
           );
         }
         if (receptionTime) {
           receptionReveal.fromTo(
             receptionTime,
             { opacity: 0, y: 10 },
-            { opacity: 1, y: 0, duration: 0.65, ease: "power2.out" },
+            { opacity: 1, y: 0, duration: 0.55, ease: "power2.out" },
             "-=0.25",
           );
         }
@@ -585,7 +585,7 @@ export function useSceneScroll({
           receptionReveal.fromTo(
             receptionDirections,
             { opacity: 0, y: 10, scale: 0.95 },
-            { opacity: 1, y: 0, scale: 1, duration: 0.65, ease: "power2.out" },
+            { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: "power2.out" },
             "-=0.2",
           );
         }
@@ -595,15 +595,15 @@ export function useSceneScroll({
         );
       } else {
         if (receptionTitle) {
-          receptionReveal.to(receptionTitle, { opacity: 1, duration: 0.4 }, 3.5);
+          receptionReveal.to(receptionTitle, { opacity: 1, duration: 0.4 }, 0.5);
         }
         const g1 = [receptionDate, receptionDivider].filter(Boolean) as HTMLElement[];
         if (g1.length > 0) {
-          receptionReveal.to(g1, { opacity: 1, duration: 0.4 }, "+=0.2");
+          receptionReveal.to(g1, { opacity: 1, duration: 0.4 }, "+=0.15");
         }
         const g2 = [receptionDay, receptionVenue, receptionTime, receptionDirections].filter(Boolean) as HTMLElement[];
         if (g2.length > 0) {
-          receptionReveal.to(g2, { opacity: 1, duration: 0.4 }, "+=0.2");
+          receptionReveal.to(g2, { opacity: 1, duration: 0.4 }, "+=0.15");
         }
       }
 

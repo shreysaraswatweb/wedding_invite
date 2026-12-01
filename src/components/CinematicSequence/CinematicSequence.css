@@ -25,7 +25,89 @@
   z-index: 1;
   overflow: hidden;
   pointer-events: none;
-  background-color: #d6dac0;
+  background-color: #181c20;
+}
+
+.scene-bg--one .seamless-video {
+  opacity: 0;
+  transition: opacity 0.6s ease-out;
+  will-change: opacity;
+}
+
+.scene-bg--one .seamless-video.is-rendered {
+  opacity: 1;
+}
+
+/* Centered Ganeshji blessing image shown over the initial ~5s pause */
+.scene-ganesha {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  opacity: 1;
+  filter: blur(0px);
+  transform: scale(1);
+  transition:
+    opacity 1.5s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 1.5s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.5s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, filter, transform;
+}
+
+.scene-ganesha.is-fading {
+  opacity: 0;
+  filter: blur(26px);
+  transform: scale(1.06);
+}
+
+.scene-ganesha__wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(11rem, 48vw, 16.5rem);
+  max-width: 72%;
+  animation: ganeshaSmoothEnter 0.7s ease-out both;
+}
+
+.scene-ganesha__aura {
+  position: absolute;
+  inset: -28%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(247, 241, 232, 0.94) 0%,
+    rgba(242, 230, 200, 0.68) 38%,
+    rgba(230, 211, 163, 0.24) 62%,
+    rgba(24, 28, 32, 0) 78%
+  );
+  filter: blur(18px);
+  pointer-events: none;
+}
+
+.scene-ganesha__img {
+  position: relative;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 14px rgba(24, 28, 32, 0.2));
+  transform: translateZ(0);
+}
+
+@keyframes ganeshaSmoothEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .scene-bg--card {
@@ -725,6 +807,13 @@
   padding-top: max(env(safe-area-inset-top), 2%);
 }
 
+.scene-copy--three {
+  width: min(100vw, calc(100dvh * 9 / 16));
+  height: min(100dvh, calc(100vw * 16 / 9));
+  justify-content: flex-start;
+  padding: max(env(safe-area-inset-top), clamp(0.45rem, 1.4%, 1.1rem)) clamp(0.75rem, 3vw, 1.25rem) 0;
+}
+
 .scene-haldi {
   display: flex;
   flex-direction: column;
@@ -930,7 +1019,10 @@
    Page 5: Wedding Ceremony Invitation Text (Queens Land Celebration Lawn)
    ========================================================================== */
 .scene-copy--four {
-  padding-top: max(env(safe-area-inset-top), clamp(4.6rem, 15.5dvh, 8.5rem));
+  width: min(100vw, calc(100dvh * 9 / 16));
+  height: min(100dvh, calc(100vw * 16 / 9));
+  justify-content: flex-start;
+  padding: max(env(safe-area-inset-top), 24%) clamp(0.75rem, 3vw, 1.25rem) 0;
 }
 
 .scene-wedding {
@@ -1143,7 +1235,10 @@
    Page 6: Reception Invitation Text (Lamba Celebration)
    ========================================================================== */
 .scene-copy--five {
-  padding-top: max(env(safe-area-inset-top), clamp(1.4rem, 4.2dvh, 3.2rem));
+  width: min(100vw, calc(100dvh * 9 / 16));
+  height: min(100dvh, calc(100vw * 16 / 9));
+  justify-content: flex-start;
+  padding: max(env(safe-area-inset-top), 10%) clamp(0.75rem, 3vw, 1.25rem) 0;
 }
 
 .scene-reception {
@@ -1152,7 +1247,7 @@
   align-items: center;
   text-align: center;
   width: 100%;
-  margin-top: 50px;
+  margin-top: 10%;
 }
 
 .scene-reception__title {
