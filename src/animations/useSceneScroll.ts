@@ -153,40 +153,40 @@ export function useSceneScroll({
         if (logo) {
           namesReveal.fromTo(
             logo,
-            { opacity: 0, scale: 0.88, y: -14 },
-            { opacity: 1, scale: 1, y: 0, duration: 0.85, ease: "power2.out" },
+            { opacity: 0, scale: 0.88, y: -14, filter: "blur(14px)" },
+            { opacity: 1, scale: 1, y: 0, filter: "blur(0px)", duration: 0.85, ease: "power2.out" },
             0,
           );
         }
         if (nameFirst) {
           namesReveal.fromTo(
             nameFirst,
-            { opacity: 0, y: 14, scale: 0.96 },
-            { opacity: 1, y: 0, scale: 1, duration: 0.75, ease: "power2.out" },
+            { opacity: 0, y: 14, scale: 0.96, filter: "blur(14px)" },
+            { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.75, ease: "power2.out" },
             "+=0.25",
           );
         }
         if (ampWrap) {
           namesReveal.fromTo(
             ampWrap,
-            { opacity: 0, y: 10, scale: 0.75 },
-            { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "back.out(1.8)" },
+            { opacity: 0, y: 10, scale: 0.75, filter: "blur(14px)" },
+            { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.6, ease: "back.out(1.8)" },
             "-=0.35",
           );
         }
         if (nameSecond) {
           namesReveal.fromTo(
             nameSecond,
-            { opacity: 0, y: 14, scale: 0.96 },
-            { opacity: 1, y: 0, scale: 1, duration: 0.75, ease: "power2.out" },
+            { opacity: 0, y: 14, scale: 0.96, filter: "blur(14px)" },
+            { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.75, ease: "power2.out" },
             "-=0.35",
           );
         }
         if (marriedText) {
           namesReveal.fromTo(
             marriedText,
-            { opacity: 0, y: 12 },
-            { opacity: 1, y: 0, duration: 0.65, ease: "power2.out" },
+            { opacity: 0, y: 12, filter: "blur(14px)" },
+            { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.65, ease: "power2.out" },
             "+=0.3",
           );
         }
@@ -232,40 +232,40 @@ export function useSceneScroll({
         if (blessingEl) {
           invitationReveal.fromTo(
             blessingEl,
-            { opacity: 0, y: 14 },
-            { opacity: 1, y: 0, duration: 0.75, ease: "power2.out" },
+            { opacity: 0, y: 14, filter: "blur(14px)" },
+            { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.75, ease: "power2.out" },
             0,
           );
         }
         if (groomName) {
           invitationReveal.fromTo(
             groomName,
-            { opacity: 0, y: 16, scale: 0.96 },
-            { opacity: 1, y: 0, scale: 1, duration: 0.75, ease: "power2.out" },
+            { opacity: 0, y: 16, scale: 0.96, filter: "blur(14px)" },
+            { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.75, ease: "power2.out" },
             "+=0.2",
           );
         }
         if (groomParents) {
           invitationReveal.fromTo(
             groomParents,
-            { opacity: 0, y: 10 },
-            { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" },
+            { opacity: 0, y: 10, filter: "blur(14px)" },
+            { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.6, ease: "power2.out" },
             "-=0.35",
           );
         }
         if (brideName) {
           invitationReveal.fromTo(
             brideName,
-            { opacity: 0, y: 16, scale: 0.96 },
-            { opacity: 1, y: 0, scale: 1, duration: 0.75, ease: "power2.out" },
+            { opacity: 0, y: 16, scale: 0.96, filter: "blur(14px)" },
+            { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.75, ease: "power2.out" },
             "+=0.2",
           );
         }
         if (brideParents) {
           invitationReveal.fromTo(
             brideParents,
-            { opacity: 0, y: 10 },
-            { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" },
+            { opacity: 0, y: 10, filter: "blur(14px)" },
+            { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.6, ease: "power2.out" },
             "-=0.35",
           );
         }
@@ -305,16 +305,16 @@ export function useSceneScroll({
         if (countdownKicker) {
           countdownReveal.fromTo(
             countdownKicker,
-            { opacity: 0, y: 8 },
-            { opacity: 1, y: 0, duration: 0.4 },
+            { opacity: 0, y: 8, filter: "blur(14px)" },
+            { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.45 },
             0,
           );
         }
         if (countdownHeading) {
           countdownReveal.fromTo(
             countdownHeading,
-            { opacity: 0, y: 12, scale: 0.985 },
-            { opacity: 1, y: 0, scale: 1, duration: 0.5 },
+            { opacity: 0, y: 12, scale: 0.985, filter: "blur(14px)" },
+            { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.55 },
             0.08,
           );
         }
@@ -337,16 +337,16 @@ export function useSceneScroll({
         if (countdownScratch) {
           countdownReveal.fromTo(
             countdownScratch,
-            { opacity: 0, y: 12, scale: 0.98 },
-            { opacity: 1, y: 0, scale: 1, duration: 0.5 },
+            { opacity: 0, y: 12, scale: 0.98, filter: "blur(14px)" },
+            { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.5 },
             0.42,
           );
         }
         if (countdownPanel) {
           countdownReveal.fromTo(
             countdownPanel,
-            { opacity: 0, y: 14, scale: 0.98 },
-            { opacity: 1, y: 0, scale: 1, duration: 0.55 },
+            { opacity: 0, y: 14, scale: 0.98, filter: "blur(14px)" },
+            { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.55 },
             0.52,
           );
         }
@@ -372,16 +372,16 @@ export function useSceneScroll({
         if (haldiTitle) {
           haldiReveal.fromTo(
             haldiTitle,
-            { opacity: 0, y: 16, scale: 0.94 },
-            { opacity: 1, y: 0, scale: 1, duration: 0.8, ease: "power2.out" },
+            { opacity: 0, y: 16, scale: 0.94, filter: "blur(14px)" },
+            { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.8, ease: "power2.out" },
             0,
           );
         }
         if (haldiDate) {
           haldiReveal.fromTo(
             haldiDate,
-            { opacity: 0, y: 12 },
-            { opacity: 1, y: 0, duration: 0.7, ease: "power2.out" },
+            { opacity: 0, y: 12, filter: "blur(14px)" },
+            { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.7, ease: "power2.out" },
             "+=0.2",
           );
         }
@@ -396,32 +396,32 @@ export function useSceneScroll({
         if (haldiDay) {
           haldiReveal.fromTo(
             haldiDay,
-            { opacity: 0, y: 10 },
-            { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" },
+            { opacity: 0, y: 10, filter: "blur(14px)" },
+            { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.6, ease: "power2.out" },
             "-=0.2",
           );
         }
         if (haldiVenue) {
           haldiReveal.fromTo(
             haldiVenue,
-            { opacity: 0, y: 14, scale: 0.97 },
-            { opacity: 1, y: 0, scale: 1, duration: 0.75, ease: "power2.out" },
+            { opacity: 0, y: 14, scale: 0.97, filter: "blur(14px)" },
+            { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.75, ease: "power2.out" },
             "+=0.15",
           );
         }
         if (haldiTime) {
           haldiReveal.fromTo(
             haldiTime,
-            { opacity: 0, y: 10 },
-            { opacity: 1, y: 0, duration: 0.65, ease: "power2.out" },
+            { opacity: 0, y: 10, filter: "blur(14px)" },
+            { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.65, ease: "power2.out" },
             "-=0.25",
           );
         }
         if (haldiDirections) {
           haldiReveal.fromTo(
             haldiDirections,
-            { opacity: 0, y: 10, scale: 0.95 },
-            { opacity: 1, y: 0, scale: 1, duration: 0.65, ease: "power2.out" },
+            { opacity: 0, y: 10, scale: 0.95, filter: "blur(14px)" },
+            { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.65, ease: "power2.out" },
             "-=0.2",
           );
         }
@@ -454,16 +454,16 @@ export function useSceneScroll({
         if (weddingTitle) {
           weddingReveal.fromTo(
             weddingTitle,
-            { opacity: 0, y: 16, scale: 0.94 },
-            { opacity: 1, y: 0, scale: 1, duration: 0.8, ease: "power2.out" },
+            { opacity: 0, y: 16, scale: 0.94, filter: "blur(14px)" },
+            { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.8, ease: "power2.out" },
             2.0,
           );
         }
         if (weddingDate) {
           weddingReveal.fromTo(
             weddingDate,
-            { opacity: 0, y: 12 },
-            { opacity: 1, y: 0, duration: 0.7, ease: "power2.out" },
+            { opacity: 0, y: 12, filter: "blur(14px)" },
+            { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.7, ease: "power2.out" },
             "+=0.2",
           );
         }
@@ -478,32 +478,32 @@ export function useSceneScroll({
         if (weddingDay) {
           weddingReveal.fromTo(
             weddingDay,
-            { opacity: 0, y: 10 },
-            { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" },
+            { opacity: 0, y: 10, filter: "blur(14px)" },
+            { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.6, ease: "power2.out" },
             "-=0.2",
           );
         }
         if (weddingVenue) {
           weddingReveal.fromTo(
             weddingVenue,
-            { opacity: 0, y: 14, scale: 0.97 },
-            { opacity: 1, y: 0, scale: 1, duration: 0.75, ease: "power2.out" },
+            { opacity: 0, y: 14, scale: 0.97, filter: "blur(14px)" },
+            { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.75, ease: "power2.out" },
             "+=0.15",
           );
         }
         if (weddingTime) {
           weddingReveal.fromTo(
             weddingTime,
-            { opacity: 0, y: 10 },
-            { opacity: 1, y: 0, duration: 0.65, ease: "power2.out" },
+            { opacity: 0, y: 10, filter: "blur(14px)" },
+            { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.65, ease: "power2.out" },
             "-=0.25",
           );
         }
         if (weddingDirections) {
           weddingReveal.fromTo(
             weddingDirections,
-            { opacity: 0, y: 10, scale: 0.95 },
-            { opacity: 1, y: 0, scale: 1, duration: 0.65, ease: "power2.out" },
+            { opacity: 0, y: 10, scale: 0.95, filter: "blur(14px)" },
+            { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.65, ease: "power2.out" },
             "-=0.2",
           );
         }
@@ -536,16 +536,16 @@ export function useSceneScroll({
         if (receptionTitle) {
           receptionReveal.fromTo(
             receptionTitle,
-            { opacity: 0, y: 16, scale: 0.94 },
-            { opacity: 1, y: 0, scale: 1, duration: 0.65, ease: "power2.out" },
+            { opacity: 0, y: 16, scale: 0.94, filter: "blur(14px)" },
+            { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.65, ease: "power2.out" },
             0.5,
           );
         }
         if (receptionDate) {
           receptionReveal.fromTo(
             receptionDate,
-            { opacity: 0, y: 12 },
-            { opacity: 1, y: 0, duration: 0.55, ease: "power2.out" },
+            { opacity: 0, y: 12, filter: "blur(14px)" },
+            { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.55, ease: "power2.out" },
             "-=0.25",
           );
         }
@@ -560,32 +560,32 @@ export function useSceneScroll({
         if (receptionDay) {
           receptionReveal.fromTo(
             receptionDay,
-            { opacity: 0, y: 10 },
-            { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" },
+            { opacity: 0, y: 10, filter: "blur(14px)" },
+            { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.5, ease: "power2.out" },
             "-=0.2",
           );
         }
         if (receptionVenue) {
           receptionReveal.fromTo(
             receptionVenue,
-            { opacity: 0, y: 14, scale: 0.97 },
-            { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power2.out" },
+            { opacity: 0, y: 14, scale: 0.97, filter: "blur(14px)" },
+            { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.6, ease: "power2.out" },
             "-=0.15",
           );
         }
         if (receptionTime) {
           receptionReveal.fromTo(
             receptionTime,
-            { opacity: 0, y: 10 },
-            { opacity: 1, y: 0, duration: 0.55, ease: "power2.out" },
+            { opacity: 0, y: 10, filter: "blur(14px)" },
+            { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.55, ease: "power2.out" },
             "-=0.25",
           );
         }
         if (receptionDirections) {
           receptionReveal.fromTo(
             receptionDirections,
-            { opacity: 0, y: 10, scale: 0.95 },
-            { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: "power2.out" },
+            { opacity: 0, y: 10, scale: 0.95, filter: "blur(14px)" },
+            { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.55, ease: "power2.out" },
             "-=0.2",
           );
         }

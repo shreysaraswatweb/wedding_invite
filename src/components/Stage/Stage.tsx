@@ -1,6 +1,7 @@
 import { useState, type ReactNode, type RefObject } from "react";
 import { STAGE_STEPS } from "../../stage/stageSteps";
 import { useStageTransitions } from "../../stage/useStageTransitions";
+import { WatercolorWash } from "./WatercolorWash";
 import "./Stage.css";
 
 type StageProps = {
@@ -43,6 +44,8 @@ export function Stage({
     <div ref={stageRef} className="stage">
       <div className="stage__viewport">
         {children}
+
+        <WatercolorWash />
 
         {/* Elegant gold pagination dots */}
         <nav

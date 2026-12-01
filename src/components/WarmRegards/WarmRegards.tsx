@@ -29,11 +29,37 @@ export function WarmRegards({ active, reducedMotion }: WarmRegardsProps) {
 
       const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
 
-      tl.fromTo(crest, { opacity: 0, y: 16, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.75 }, 0)
-        .fromTo(message, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.7 }, "+=0.15")
-        .fromTo(subhead, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.65 }, "+=0.15")
-        .fromTo(family, { opacity: 0, y: 12, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.75 }, "+=0.12")
-        .fromTo(lotus, { opacity: 0, y: 16, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.8 }, "+=0.15");
+      tl.fromTo(
+        crest,
+        { opacity: 0, y: 16, scale: 0.94, filter: "blur(14px)" },
+        { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.75 },
+        0,
+      )
+        .fromTo(
+          message,
+          { opacity: 0, y: 14, filter: "blur(14px)" },
+          { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.7 },
+          "+=0.15",
+        )
+        .fromTo(
+          subhead,
+          { opacity: 0, y: 12, filter: "blur(14px)" },
+          { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.65 },
+          "+=0.15",
+        )
+        .fromTo(
+          family,
+          { opacity: 0, y: 12, scale: 0.96, filter: "blur(14px)" },
+          { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.75 },
+          "+=0.12",
+        )
+        .fromTo(
+          lotus,
+          { opacity: 0, y: 16, scale: 0.92, filter: "blur(14px)" },
+          { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.8 },
+          "+=0.15",
+        )
+        .set([crest, message, subhead, family, lotus], { clearProps: "transform,filter" });
 
       const unsubBefore = onBeforeArrive("warm-regards", () => {
         tl.pause(0);

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import gsap from "gsap";
+import { getInkWashController } from "../components/Stage/inkWashEngine";
 import { arriveAt, beforeArrive } from "./arrival";
 import { STAGE_STEPS } from "./stageSteps";
 import { haptic } from "../utils/haptic";
@@ -38,7 +39,9 @@ export function useStageTransitions({
   const [currentStep, setCurrentStep] = useState(0);
   const currentStepRef = useRef(0);
   const isTransitioningRef = useRef(false);
+  const transitionUnlockTimerRef = useRef<number | null>(null);
   const activeTimelineRef = useRef<gsap.core.Timeline | null>(null);
+  const transitionSeqRef = useRef(0);
   const autoTimerRef = useRef<number | null>(null);
   const hasAutoAdvancedRef = useRef(false);
 
@@ -69,10 +72,14 @@ export function useStageTransitions({
     if (isTransitioningRef.current && !force) return;
 
     isTransitioningRef.current = true;
-    // Release the transition lock after 280ms so subsequent strokes are immediately responsive
-    window.setTimeout(() => {
+    if (transitionUnlockTimerRef.current !== null) {
+      window.clearTimeout(transitionUnlockTimerRef.current);
+    }
+    // Unlock after the white hold swaps the layer so deliberate subsequent navigation works smoothly
+    transitionUnlockTimerRef.current = window.setTimeout(() => {
       isTransitioningRef.current = false;
-    }, 280);
+      transitionUnlockTimerRef.current = null;
+    }, isReduced ? 250 : 620);
 
     const from = currentStepRef.current;
     const to = targetStep;
@@ -84,23 +91,29 @@ export function useStageTransitions({
     // so previous content never flashes for a split second before replaying.
     beforeArrive(STAGE_STEPS[to].id);
 
+    const wasTransitionActive = Boolean(activeTimelineRef.current?.isActive());
     activeTimelineRef.current?.kill();
 
     // DOM layer references
     const cinemaEl = stageEl.querySelector<HTMLElement>('[data-stage-scene="cinema"]');
     const warmRegardsEl = stageEl.querySelector<HTMLElement>('[data-stage-scene="warm-regards"]');
+    const washEl = stageEl.querySelector<HTMLElement>(".stage-wash");
+    const washWhiteEl = washEl?.querySelector<HTMLElement>(".stage-wash__white") ?? null;
+    const washCanvasEl = washEl?.querySelector<HTMLCanvasElement>(".stage-wash__canvas") ?? null;
+    const inkController = getInkWashController(washCanvasEl);
 
-    const heroEl = cinemaEl?.querySelector<HTMLElement>(".scene-hero");
-    const bgCard = cinemaEl?.querySelector<HTMLElement>(".scene-bg--card");
-    const bgTwo = cinemaEl?.querySelector<HTMLElement>(".scene-bg--two");
-    const bgThree = cinemaEl?.querySelector<HTMLElement>(".scene-bg--three");
-    const bgFour = cinemaEl?.querySelector<HTMLElement>(".scene-bg--four");
-    const bgFive = cinemaEl?.querySelector<HTMLElement>(".scene-bg--five");
-    const copyTwo = cinemaEl?.querySelector<HTMLElement>(".scene-copy--two");
-    const copyThree = cinemaEl?.querySelector<HTMLElement>(".scene-copy--three");
-    const copyFour = cinemaEl?.querySelector<HTMLElement>(".scene-copy--four");
-    const copyFive = cinemaEl?.querySelector<HTMLElement>(".scene-copy--five");
-    const formalCardEl = cinemaEl?.querySelector<HTMLElement>(".scene-formal-card");
+    const heroEl = cinemaEl?.querySelector<HTMLElement>(".scene-hero") ?? null;
+    const bgOne = cinemaEl?.querySelector<HTMLElement>(".scene-bg--one") ?? null;
+    const bgCard = cinemaEl?.querySelector<HTMLElement>(".scene-bg--card") ?? null;
+    const bgTwo = cinemaEl?.querySelector<HTMLElement>(".scene-bg--two") ?? null;
+    const bgThree = cinemaEl?.querySelector<HTMLElement>(".scene-bg--three") ?? null;
+    const bgFour = cinemaEl?.querySelector<HTMLElement>(".scene-bg--four") ?? null;
+    const bgFive = cinemaEl?.querySelector<HTMLElement>(".scene-bg--five") ?? null;
+    const copyTwo = cinemaEl?.querySelector<HTMLElement>(".scene-copy--two") ?? null;
+    const copyThree = cinemaEl?.querySelector<HTMLElement>(".scene-copy--three") ?? null;
+    const copyFour = cinemaEl?.querySelector<HTMLElement>(".scene-copy--four") ?? null;
+    const copyFive = cinemaEl?.querySelector<HTMLElement>(".scene-copy--five") ?? null;
+    const formalCardEl = cinemaEl?.querySelector<HTMLElement>(".scene-formal-card") ?? null;
 
     const layerMap: Record<number, HTMLElement | null> = {
       0: cinemaEl,
@@ -112,249 +125,217 @@ export function useStageTransitions({
       6: warmRegardsEl,
     };
 
+    const stepBgMap: Record<number, HTMLElement | null> = {
+      0: bgOne,
+      1: bgCard,
+      2: bgTwo,
+      3: bgThree,
+      4: bgFour,
+      5: bgFive,
+      6: warmRegardsEl,
+    };
+
     const fromLayer = layerMap[from];
     const toLayer = layerMap[to];
-    const duration = isReduced ? 0.2 : 0.45;
-    const ease = "power2.out";
+    const fromBg = stepBgMap[from];
+    const toBg = stepBgMap[to];
     const isForward = to > from;
+
+    const applyStepDom = (stepIdx: number) => {
+      const targetLayer = layerMap[stepIdx];
+      [cinemaEl, warmRegardsEl].forEach((layer) => {
+        if (!layer) return;
+        const isCurrent = layer === targetLayer;
+        layer.classList.toggle("is-current", isCurrent);
+        if (!isCurrent) {
+          gsap.set(layer, { autoAlpha: 0, opacity: 0, pointerEvents: "none", scale: 1 });
+        } else {
+          gsap.set(layer, { autoAlpha: 1, opacity: 1, pointerEvents: "auto", scale: 1 });
+        }
+      });
+
+      if (targetLayer === cinemaEl) {
+        const allBgs = [bgOne, bgCard, bgTwo, bgThree, bgFour, bgFive];
+        const allCopies = [copyTwo, copyThree, copyFour, copyFive];
+        allBgs.forEach((bg) => {
+          if (bg) gsap.set(bg, { opacity: 0 });
+        });
+        allCopies.forEach((copy) => {
+          if (copy) gsap.set(copy, { opacity: 0, autoAlpha: 0, pointerEvents: "none", y: 0 });
+        });
+        if (heroEl) gsap.set(heroEl, { opacity: 0, pointerEvents: "none", y: 0 });
+        if (formalCardEl) gsap.set(formalCardEl, { opacity: 0, autoAlpha: 0, pointerEvents: "none", y: 0 });
+        if (copyTwo) copyTwo.classList.remove("is-interactive");
+
+        if (stepIdx === 0) {
+          if (bgOne) gsap.set(bgOne, { opacity: 1 });
+          if (heroEl) gsap.set(heroEl, { opacity: 1, pointerEvents: "auto", y: 0 });
+        } else if (stepIdx === 1) {
+          if (bgCard) gsap.set(bgCard, { opacity: 1 });
+          if (formalCardEl) gsap.set(formalCardEl, { opacity: 1, autoAlpha: 1, pointerEvents: "auto", y: 0 });
+        } else if (stepIdx === 2) {
+          if (bgTwo) gsap.set(bgTwo, { opacity: 1 });
+          if (copyTwo) {
+            gsap.set(copyTwo, { opacity: 1, autoAlpha: 1, pointerEvents: "auto", y: 0 });
+            copyTwo.classList.add("is-interactive");
+          }
+        } else if (stepIdx === 3) {
+          if (bgThree) gsap.set(bgThree, { opacity: 1 });
+          if (copyThree) gsap.set(copyThree, { opacity: 1, autoAlpha: 1, pointerEvents: "auto", y: 0 });
+        } else if (stepIdx === 4) {
+          if (bgFour) gsap.set(bgFour, { opacity: 1 });
+          if (copyFour) gsap.set(copyFour, { opacity: 1, autoAlpha: 1, pointerEvents: "auto", y: 0 });
+        } else if (stepIdx === 5) {
+          if (bgFive) gsap.set(bgFive, { opacity: 1 });
+          if (copyFive) gsap.set(copyFive, { opacity: 1, autoAlpha: 1, pointerEvents: "auto", y: 0 });
+        }
+      } else if (targetLayer === warmRegardsEl) {
+        const inner = warmRegardsEl?.querySelector<HTMLElement>(".warm-regards__inner");
+        if (inner) gsap.set(inner, { opacity: 1, y: 0 });
+      }
+    };
+
+    const resetWash = () => {
+      inkController?.clear();
+      if (!washEl) return;
+      gsap.set(washEl, { autoAlpha: 0, opacity: 0 });
+      if (washWhiteEl) gsap.set(washWhiteEl, { opacity: 0 });
+    };
+
+    let arrivalFired = false;
+    const fireArrival = () => {
+      if (arrivalFired) return;
+      arrivalFired = true;
+      if (from !== to) {
+        beforeArrive(STAGE_STEPS[from].id);
+      }
+      const targetStepObj = STAGE_STEPS[to];
+      notifyScene?.(targetStepObj.sceneId);
+      void arriveAt(targetStepObj.id);
+    };
+
+    if (isReduced || !washEl || !washWhiteEl || !inkController) {
+      resetWash();
+      const tl = gsap.timeline({
+        onComplete: () => {
+          isTransitioningRef.current = false;
+          applyStepDom(to);
+          fireArrival();
+        },
+      });
+      activeTimelineRef.current = tl;
+      if (fromLayer !== toLayer && fromLayer && toLayer) {
+        tl.to(fromLayer, { opacity: 0, duration: 0.2, ease: "power2.inOut" }, 0);
+        gsap.set(toLayer, { autoAlpha: 1, pointerEvents: "auto" });
+        applyStepDom(to);
+        tl.fromTo(toLayer, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power2.out" }, 0.05);
+      } else {
+        applyStepDom(to);
+      }
+      haptic(8);
+      return;
+    }
+
+    // Organic expanding watercolor ink-blot reveal transition:
+    // Every scroll advances the pattern sequence & randomizes seed/harmonics so each scroll
+    // renders a fresh, non-repetitive muted grey-blue watercolor pattern (~78% translucent).
+    transitionSeqRef.current += 1;
+    const seq = transitionSeqRef.current;
+    const patternMode = (seq - 1) % 7;
+    const transitionSeed = ((Date.now() & 0xfffff) + seq * 7919 + to * 997 + from * 131 + 42) | 1;
+    const washProxy = { m: 0 };
+
+    const warmRegardsInner = warmRegardsEl?.querySelector<HTMLElement>(".warm-regards__inner") ?? null;
+    gsap.killTweensOf(
+      [
+        washEl,
+        washWhiteEl,
+        bgOne,
+        bgCard,
+        bgTwo,
+        bgThree,
+        bgFour,
+        bgFive,
+        warmRegardsEl,
+        heroEl,
+        formalCardEl,
+        copyTwo,
+        copyThree,
+        copyFour,
+        copyFive,
+        warmRegardsInner,
+      ].filter(Boolean),
+    );
+    if (!wasTransitionActive) {
+      inkController.clear();
+      gsap.set(washWhiteEl, { opacity: 0 });
+    }
+    gsap.set(washEl, { autoAlpha: 1, opacity: 1 });
 
     const tl = gsap.timeline({
       onComplete: () => {
         isTransitioningRef.current = false;
-        // Ensure non-active layers are strictly hidden and inert
-        const allLayers = [cinemaEl, warmRegardsEl];
-        allLayers.forEach((layer) => {
-          if (!layer) return;
-          const isCurrent = layer === toLayer;
-          layer.classList.toggle("is-current", isCurrent);
-          if (!isCurrent) {
-            gsap.set(layer, { autoAlpha: 0, opacity: 0, pointerEvents: "none" });
-          } else {
-            gsap.set(layer, { autoAlpha: 1, opacity: 1, pointerEvents: "auto" });
-          }
-        });
-
-        // If active in cinema, strictly ensure correct sub-view is visible and active
-        if (toLayer === cinemaEl) {
-          const allBgs = [bgCard, bgTwo, bgThree, bgFour, bgFive];
-          const allCopies = [copyTwo, copyThree, copyFour, copyFive];
-          allBgs.forEach((bg) => {
-            if (bg) gsap.set(bg, { opacity: 0 });
-          });
-          allCopies.forEach((copy) => {
-            if (copy) gsap.set(copy, { opacity: 0, autoAlpha: 0, pointerEvents: "none" });
-          });
-          if (heroEl) gsap.set(heroEl, { opacity: 0, pointerEvents: "none" });
-          if (formalCardEl) gsap.set(formalCardEl, { opacity: 0, autoAlpha: 0, pointerEvents: "none" });
-          if (copyTwo) copyTwo.classList.remove("is-interactive");
-
-          if (to === 0) {
-            // Page 1: Hero (Video 1)
-            if (heroEl) gsap.set(heroEl, { opacity: 1, pointerEvents: "auto" });
-          } else if (to === 1) {
-            // Page 2: Standalone background (2.jpg) + Formal Invitation Card
-            if (bgCard) gsap.set(bgCard, { opacity: 1 });
-            if (formalCardEl) gsap.set(formalCardEl, { opacity: 1, autoAlpha: 1, pointerEvents: "auto" });
-          } else if (to === 2) {
-            // Page 3: Countdown (Video 2)
-            if (bgTwo) gsap.set(bgTwo, { opacity: 1 });
-            if (copyTwo) {
-              gsap.set(copyTwo, { opacity: 1, autoAlpha: 1, pointerEvents: "auto" });
-              copyTwo.classList.add("is-interactive");
-            }
-          } else if (to === 3) {
-            // Page 4: Haldi (Video 3)
-            if (bgThree) gsap.set(bgThree, { opacity: 1 });
-            if (copyThree) gsap.set(copyThree, { opacity: 1, autoAlpha: 1, pointerEvents: "auto" });
-          } else if (to === 4) {
-            // Page 5: Video 4
-            if (bgFour) gsap.set(bgFour, { opacity: 1 });
-            if (copyFour) gsap.set(copyFour, { opacity: 1, autoAlpha: 1, pointerEvents: "auto" });
-          } else if (to === 5) {
-            // Page 6: Video 5
-            if (bgFive) gsap.set(bgFive, { opacity: 1 });
-            if (copyFive) gsap.set(copyFive, { opacity: 1, autoAlpha: 1, pointerEvents: "auto" });
-          }
-        }
-
-        // Rewind the departed step's inner reveal timeline now that it is hidden
-        if (from !== to) {
-          beforeArrive(STAGE_STEPS[from].id);
-        }
-
-        // Inform arrival triggers
-        const targetStepObj = STAGE_STEPS[to];
-        notifyScene?.(targetStepObj.sceneId);
-        void arriveAt(targetStepObj.id);
+        applyStepDom(to);
+        resetWash();
+        fireArrival();
       },
     });
     activeTimelineRef.current = tl;
 
-    // CASE 1: Moving within Cinema (0: Hero <-> 1: Page 2 Invitation <-> 2: Countdown)
-    if (fromLayer === cinemaEl && toLayer === cinemaEl) {
-      if (cinemaEl) {
-        gsap.set(cinemaEl, { autoAlpha: 1, opacity: 1, pointerEvents: "auto" });
-      }
-
-      // Hide departing sub-view
-      if (from === 0 && heroEl) {
-        tl.to(heroEl, { opacity: 0, y: -14, duration: duration * 0.7, ease: "power2.inOut" }, 0);
-        tl.set(heroEl, { pointerEvents: "none" });
-      } else if (from === 1) {
-        if (formalCardEl) {
-          tl.to(formalCardEl, { opacity: 0, autoAlpha: 0, y: isForward ? -14 : 14, duration: duration * 0.7, ease: "power2.inOut" }, 0);
-          tl.set(formalCardEl, { pointerEvents: "none" });
-        }
-        if (to !== 1 && bgCard) {
-          tl.to(bgCard, { opacity: 0, duration: duration * 0.8, ease: "power2.inOut" }, 0);
-        }
-      } else if (from === 2) {
-        if (copyTwo) {
-          copyTwo.classList.remove("is-interactive");
-          tl.to(copyTwo, { opacity: 0, autoAlpha: 0, y: isForward ? -14 : 14, duration: duration * 0.7, ease: "power2.inOut" }, 0);
-          tl.set(copyTwo, { pointerEvents: "none" });
-        }
-        if (to !== 2 && bgTwo) {
-          tl.to(bgTwo, { opacity: 0, duration: duration * 0.8, ease: "power2.inOut" }, 0);
-        }
-      } else if (from === 3) {
-        if (copyThree) {
-          tl.to(copyThree, { opacity: 0, autoAlpha: 0, y: isForward ? -14 : 14, duration: duration * 0.7, ease: "power2.inOut" }, 0);
-          tl.set(copyThree, { pointerEvents: "none" });
-        }
-        if (to !== 3 && bgThree) {
-          tl.to(bgThree, { opacity: 0, duration: duration * 0.8, ease: "power2.inOut" }, 0);
-        }
-      } else if (from === 4) {
-        if (copyFour) {
-          tl.to(copyFour, { opacity: 0, autoAlpha: 0, y: isForward ? -14 : 14, duration: duration * 0.7, ease: "power2.inOut" }, 0);
-          tl.set(copyFour, { pointerEvents: "none" });
-        }
-        if (to !== 4 && bgFour) {
-          tl.to(bgFour, { opacity: 0, duration: duration * 0.8, ease: "power2.inOut" }, 0);
-        }
-      } else if (from === 5) {
-        if (copyFive) {
-          tl.to(copyFive, { opacity: 0, autoAlpha: 0, y: isForward ? -14 : 14, duration: duration * 0.7, ease: "power2.inOut" }, 0);
-          tl.set(copyFive, { pointerEvents: "none" });
-        }
-        if (to !== 5 && bgFive) {
-          tl.to(bgFive, { opacity: 0, duration: duration * 0.8, ease: "power2.inOut" }, 0);
-        }
-      }
-
-      // Reveal arriving sub-view
-      if (to === 0 && heroEl) {
-        if (bgCard) tl.to(bgCard, { opacity: 0, duration: duration * 0.8, ease: "power2.inOut" }, 0);
-        tl.set(heroEl, { pointerEvents: "auto" });
-        tl.fromTo(heroEl, { opacity: 0, y: isForward ? 14 : -14 }, { opacity: 1, y: 0, duration, ease }, duration * 0.15);
-      } else if (to === 1) {
-        if (bgCard) tl.to(bgCard, { opacity: 1, duration: duration * 0.8, ease: "power2.inOut" }, 0);
-        if (formalCardEl) {
-          tl.set(formalCardEl, { pointerEvents: "auto" }, 0);
-          tl.fromTo(formalCardEl, { opacity: 0, autoAlpha: 0, y: isForward ? 14 : -14 }, { opacity: 1, autoAlpha: 1, y: 0, duration, ease }, duration * 0.15);
-        }
-      } else if (to === 2) {
-        if (bgTwo) tl.to(bgTwo, { opacity: 1, duration: duration * 0.8, ease: "power2.inOut" }, 0);
-        if (copyTwo) {
-          copyTwo.classList.add("is-interactive");
-          tl.set(copyTwo, { pointerEvents: "auto" }, 0);
-          tl.fromTo(copyTwo, { opacity: 0, autoAlpha: 0, y: isForward ? 14 : -14 }, { opacity: 1, autoAlpha: 1, y: 0, duration, ease }, duration * 0.15);
-        }
-      } else if (to === 3) {
-        if (bgThree) tl.to(bgThree, { opacity: 1, duration: duration * 0.8, ease: "power2.inOut" }, 0);
-        if (copyThree) {
-          tl.set(copyThree, { pointerEvents: "auto" }, 0);
-          tl.fromTo(copyThree, { opacity: 0, autoAlpha: 0, y: isForward ? 14 : -14 }, { opacity: 1, autoAlpha: 1, y: 0, duration, ease }, duration * 0.15);
-        }
-      } else if (to === 4) {
-        if (bgFour) tl.to(bgFour, { opacity: 1, duration: duration * 0.8, ease: "power2.inOut" }, 0);
-        if (copyFour) {
-          tl.set(copyFour, { pointerEvents: "auto" }, 0);
-          tl.fromTo(copyFour, { opacity: 0, autoAlpha: 0, y: isForward ? 14 : -14 }, { opacity: 1, autoAlpha: 1, y: 0, duration, ease }, duration * 0.15);
-        }
-      } else if (to === 5) {
-        if (bgFive) tl.to(bgFive, { opacity: 1, duration: duration * 0.8, ease: "power2.inOut" }, 0);
-        if (copyFive) {
-          tl.set(copyFive, { pointerEvents: "auto" }, 0);
-          tl.fromTo(copyFive, { opacity: 0, autoAlpha: 0, y: isForward ? 14 : -14 }, { opacity: 1, autoAlpha: 1, y: 0, duration, ease }, duration * 0.15);
-        }
-      }
-    } else {
-      // CASE 2: Moving across full stage layers
-      if (fromLayer) {
-        if (fromLayer === cinemaEl) {
-          if (heroEl) gsap.set(heroEl, { opacity: 0, pointerEvents: "none" });
-          if (formalCardEl) gsap.set(formalCardEl, { opacity: 0, pointerEvents: "none" });
-        }
-        tl.to(
-          fromLayer,
-          {
-            opacity: 0,
-            scale: isReduced ? 1 : isForward ? 0.98 : 1.02,
-            duration: duration * 0.85,
-            ease: "power2.inOut",
-          },
-          0,
-        );
-      }
-
-      if (toLayer) {
-        gsap.set(toLayer, { autoAlpha: 1, pointerEvents: "auto" });
-
-        // If entering cinema, configure sub-views for the target step
-        if (toLayer === cinemaEl) {
-          const allBgs = [bgCard, bgTwo, bgThree, bgFour, bgFive];
-          const allCopies = [copyTwo, copyThree, copyFour, copyFive];
-          allBgs.forEach((bg) => {
-            if (bg) gsap.set(bg, { opacity: 0 });
-          });
-          allCopies.forEach((copy) => {
-            if (copy) gsap.set(copy, { opacity: 0, pointerEvents: "none" });
-          });
-          if (heroEl) gsap.set(heroEl, { opacity: 0, pointerEvents: "none" });
-          if (formalCardEl) gsap.set(formalCardEl, { opacity: 0, autoAlpha: 0, pointerEvents: "none" });
-          if (copyTwo) copyTwo.classList.remove("is-interactive");
-
-          if (to === 0) {
-            if (heroEl) gsap.set(heroEl, { opacity: 1, pointerEvents: "auto" });
-          } else if (to === 1) {
-            if (bgCard) gsap.set(bgCard, { opacity: 1 });
-            if (formalCardEl) gsap.set(formalCardEl, { opacity: 1, autoAlpha: 1, pointerEvents: "auto" });
-          } else if (to === 2) {
-            if (bgTwo) gsap.set(bgTwo, { opacity: 1 });
-            if (copyTwo) {
-              gsap.set(copyTwo, { opacity: 1, pointerEvents: "auto" });
-              copyTwo.classList.add("is-interactive");
-            }
-          } else if (to === 3) {
-            if (bgThree) gsap.set(bgThree, { opacity: 1 });
-            if (copyThree) gsap.set(copyThree, { opacity: 1, autoAlpha: 1, pointerEvents: "auto" });
-          } else if (to === 4) {
-            if (bgFour) gsap.set(bgFour, { opacity: 1 });
-            if (copyFour) gsap.set(copyFour, { opacity: 1, autoAlpha: 1, pointerEvents: "auto" });
-          } else if (to === 5) {
-            if (bgFive) gsap.set(bgFive, { opacity: 1 });
-            if (copyFive) gsap.set(copyFive, { opacity: 1, autoAlpha: 1, pointerEvents: "auto" });
-          }
-        }
-
-        tl.fromTo(
-          toLayer,
-          {
-            opacity: 0,
-            scale: isReduced ? 1 : isForward ? 1.02 : 0.98,
-          },
-          {
-            opacity: 1,
-            scale: 1,
-            duration,
-            ease,
-          },
-          duration * 0.1,
-        );
-      }
+    // 1. Outgoing scene softens & fades under a muted misty paper veil (0.72 opacity, zero harsh glare)
+    const departingCopyMap: Record<number, HTMLElement | null> = {
+      0: heroEl,
+      1: formalCardEl,
+      2: copyTwo,
+      3: copyThree,
+      4: copyFour,
+      5: copyFive,
+      6: warmRegardsEl?.querySelector<HTMLElement>(".warm-regards__inner") ?? null,
+    };
+    const departingEl = departingCopyMap[from];
+    if (departingEl) {
+      tl.to(departingEl, { opacity: 0, y: isForward ? -10 : 10, duration: 0.48, ease: "power2.in" }, 0);
     }
+    if (fromBg) {
+      tl.to(fromBg, { opacity: 0, duration: 0.48, ease: "power2.in" }, 0);
+    }
+    tl.to(washWhiteEl, { opacity: 0.72, duration: 0.5, ease: "power2.in" }, 0);
+
+    // 2. Behind the dimmed misty veil, swap layers cleanly and prime canvas paper base
+    tl.call(() => {
+      if (from !== to) {
+        beforeArrive(STAGE_STEPS[from].id);
+      }
+      applyStepDom(to);
+      if (departingEl) {
+        gsap.set(departingEl, { y: 0 });
+      }
+      if (toBg) {
+        gsap.set(toBg, { opacity: 0 });
+      }
+      inkController.prepare(transitionSeed, patternMode);
+      inkController.render(0);
+    }, undefined, 0.52);
+
+    if (toBg) {
+      tl.to(toBg, { opacity: 1, duration: 0.46, ease: "power2.out" }, 0.52);
+    }
+
+    // 3. Hand over seamlessly at identical 0.72 opacity to canvas paper + expanding ink blots
+    tl.set(washWhiteEl, { opacity: 0 }, 0.6);
+    tl.to(
+      washProxy,
+      {
+        m: 1,
+        duration: 1.7,
+        ease: "power1.out",
+        onUpdate: () => inkController.render(washProxy.m),
+      },
+      0.6,
+    );
+
+    // 4. Text starts softly focusing in (`blur(14px) -> 0`) once ink has bloomed past center
+    tl.call(fireArrival, undefined, 1.55);
 
     haptic(8);
   }, [clearAutoTimer]);
