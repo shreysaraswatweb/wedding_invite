@@ -1088,7 +1088,7 @@
   font-style: normal;
   gap: 0.16rem;
   font-family: "Cinzel", Georgia, serif;
-  font-size: clamp(0.66rem, 2.2vw, 0.95rem);
+  font-size: 13.5px;
   font-weight: 600;
   letter-spacing: clamp(0.06em, 0.2vw, 0.1em);
   line-height: 1.45;
