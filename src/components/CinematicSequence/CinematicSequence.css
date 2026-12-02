@@ -1028,7 +1028,7 @@
   margin: 0 auto;
   font-family: "Arizonia", cursive;
   font-weight: 400;
-  font-size: clamp(3.2rem, 11vw, 5.2rem);
+  font-size: 65px;
   line-height: 1.05;
   color: #ff751f;
   letter-spacing: 0.02em;
@@ -1040,7 +1040,7 @@
 .scene-haldi__date {
   margin: clamp(0.12rem, 0.7dvh, 0.35rem) auto 0;
   font-family: "Cinzel", Georgia, serif;
-  font-size: clamp(1.25rem, 4.4vw, 2.15rem);
+  font-size: 20px;
   font-style: normal;
   font-weight: 600;
   line-height: 1.2;
@@ -1182,7 +1182,7 @@
 
 .scene-wedding__title {
   margin: 0 auto;
-  font-family: "Arizonia", cursive;
+  font-family: var(--font-wedding-script, "Alex Brush", "Allura", "Great Vibes", cursive);
   font-weight: 400;
   font-size: clamp(2.7rem, 8.8vw, 4.3rem);
   line-height: 1.0;
@@ -1196,7 +1196,7 @@
 .scene-wedding__date {
   margin: clamp(0.1rem, 0.4dvh, 0.25rem) auto 0;
   font-family: "Cinzel", Georgia, serif;
-  font-size: clamp(1.12rem, 3.7vw, 1.75rem);
+  font-size: 20px;
   font-weight: 600;
   line-height: 1.15;
   color: #e49f8f;
@@ -1249,7 +1249,7 @@
   font-style: normal;
   gap: 0.1rem;
   font-family: "Cinzel", Georgia, serif;
-  font-size: clamp(0.62rem, 2.1vw, 0.88rem);
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: clamp(0.05em, 0.16vw, 0.09em);
   line-height: 1.35;
@@ -1345,7 +1345,7 @@
 
 .scene-reception__title {
   margin: 0 auto;
-  font-family: "Arizonia", cursive;
+  font-family: var(--font-wedding-script, "Alex Brush", "Allura", "Great Vibes", cursive);
   font-weight: 400;
   font-size: clamp(2.7rem, 8.8vw, 4.3rem);
   line-height: 1.0;
@@ -1359,7 +1359,7 @@
 .scene-reception__date {
   margin: clamp(0.1rem, 0.4dvh, 0.25rem) auto 0;
   font-family: "Cinzel", Georgia, serif;
-  font-size: clamp(1.12rem, 3.7vw, 1.75rem);
+  font-size: 20px;
   font-weight: 600;
   line-height: 1.15;
   color: #bcc69a;
@@ -1412,7 +1412,7 @@
   font-style: normal;
   gap: 0.1rem;
   font-family: "Cinzel", Georgia, serif;
-  font-size: clamp(0.62rem, 2.1vw, 0.88rem);
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: clamp(0.05em, 0.16vw, 0.09em);
   line-height: 1.35;
