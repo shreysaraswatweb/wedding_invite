@@ -87,15 +87,15 @@
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  width: clamp(24rem, 118vw, 40rem);
-  height: clamp(32rem, 84dvh, 48rem);
+  width: clamp(26rem, 124vw, 44rem);
+  height: clamp(34rem, 92dvh, 52rem);
   background: radial-gradient(
-    ellipse at center,
+    ellipse closest-side at center,
     rgba(249, 243, 232, 0.98) 0%,
-    rgba(245, 234, 208, 0.94) 36%,
-    rgba(234, 218, 178, 0.72) 54%,
-    rgba(234, 218, 178, 0.28) 68%,
-    rgba(24, 28, 32, 0) 82%
+    rgba(245, 234, 208, 0.94) 34%,
+    rgba(238, 224, 188, 0.68) 58%,
+    rgba(234, 218, 178, 0.28) 76%,
+    rgba(234, 218, 178, 0) 96%
   );
   pointer-events: none;
   z-index: 0;
@@ -181,8 +181,8 @@
   }
 
   .scene-ganesha__halo {
-    width: clamp(20rem, 68vw, 34rem);
-    height: 92dvh;
+    width: clamp(24rem, 80vw, 40rem);
+    height: 96dvh;
   }
 
   .scene-ganesha__mantra {
@@ -1316,7 +1316,7 @@
   align-items: center;
   text-align: center;
   width: 100%;
-  margin-top: 10%;
+  margin-top: 15%;
 }
 
 .scene-reception__title {
