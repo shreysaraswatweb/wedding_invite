@@ -128,6 +128,7 @@ export function SeamlessVideoBackground({
     vid.style.opacity = "1";
     canvas.style.display = "none";
 
+    let isPrimeCancelled = false;
     const notifyRendered = () => {
       if (!renderedNotified) {
         renderedNotified = true;
@@ -136,11 +137,21 @@ export function SeamlessVideoBackground({
       }
     };
 
+    const onPrimeData = () => {
+      notifyRendered();
+      if (!isPrimeCancelled && !hasStartedForward && pausedRef.current && !vid.paused) {
+        vid.pause();
+        if (vid.currentTime > 0.08) {
+          vid.currentTime = 0;
+        }
+      }
+    };
+
     if (vid.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
       notifyRendered();
     } else {
-      vid.addEventListener("loadeddata", notifyRendered, { once: true });
-      vid.addEventListener("canplay", notifyRendered, { once: true });
+      vid.addEventListener("loadeddata", onPrimeData, { once: true });
+      vid.addEventListener("canplay", onPrimeData, { once: true });
     }
 
     const startBoomerangLoop = () => {
@@ -293,7 +304,7 @@ export function SeamlessVideoBackground({
       canvas.style.display = "none";
       vid.style.opacity = "1";
 
-      if (vid.currentTime !== 0) {
+      if (vid.currentTime > 0.08) {
         vid.currentTime = 0;
       }
       vid.play().then(() => notifyRendered()).catch(() => {});
@@ -379,6 +390,21 @@ export function SeamlessVideoBackground({
         startForwardPlayback();
       } else {
         vid.pause();
+        // Silently decode Frame 0 on mobile browsers that defer paused <video> buffering until play()
+        if (activeRef.current && pausedRef.current && vid.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+          vid
+            .play()
+            .then(() => {
+              if (!isPrimeCancelled && !hasStartedForward && pausedRef.current) {
+                vid.pause();
+                if (vid.currentTime > 0.08) {
+                  vid.currentTime = 0;
+                }
+              }
+              notifyRendered();
+            })
+            .catch(() => {});
+        }
       }
     }
 
@@ -402,12 +428,15 @@ export function SeamlessVideoBackground({
     document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
+      isPrimeCancelled = true;
       boomerangActionsRef.current = null;
       clearPendingTimers();
       fallbackCleanup?.();
       fallbackCleanup = null;
       cancelAnimationFrame(animId);
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      vid.removeEventListener("loadeddata", onPrimeData);
+      vid.removeEventListener("canplay", onPrimeData);
       vid.removeEventListener("timeupdate", onTimeUpdate);
       vid.removeEventListener("ended", handleFirstRunComplete);
       vid.pause();

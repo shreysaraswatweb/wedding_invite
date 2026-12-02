@@ -96,13 +96,13 @@
   align-items: center;
   gap: 0.14rem;
   margin: 0 auto;
-  font-family: var(--font-hero-caps, "Cinzel", Georgia, serif);
+  font-family: "Cinzel", Georgia, serif;
   font-size: clamp(0.9rem, min(3.3vw, 2.25dvh), 1.48rem);
   font-weight: 700;
   letter-spacing: clamp(0.07em, 0.2vw, 0.12em);
   line-height: 1.32;
   text-transform: uppercase;
-  color: #942638;
+  color: #b6333c;
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.95), 0 1px 8px rgba(255, 255, 255, 0.6);
 }
 
@@ -113,12 +113,12 @@
 
 .warm-regards__subhead {
   margin: clamp(0.55rem, 1.8dvh, 1.6rem) auto 0;
-  font-family: var(--font-hero-caps, "Cinzel", Georgia, serif);
+  font-family: "Cinzel", Georgia, serif;
   font-size: clamp(0.7rem, min(2.4vw, 1.7dvh), 1.02rem);
   font-weight: 700;
   letter-spacing: clamp(0.11em, 0.26vw, 0.17em);
   text-transform: uppercase;
-  color: #d96514;
+  color: #ff751f;
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.95);
   opacity: 0;
   will-change: opacity, transform, filter;
@@ -126,11 +126,12 @@
 
 .warm-regards__family {
   margin: clamp(0.25rem, 0.8dvh, 0.7rem) auto 0;
-  font-family: "Caveat", "Alex Brush", cursive;
+  font-family: "Golden Hopes Upright", "Golden Hopes", sans-serif;
+  font-style: normal;
   font-size: clamp(1.75rem, min(5.8vw, 4.1dvh), 2.85rem);
-  font-weight: 600;
+  font-weight: 400;
   line-height: 1.1;
-  color: #a03b50;
+  color: #b6333c;
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.95), 0 2px 8px rgba(255, 255, 255, 0.7);
   opacity: 0;
   will-change: opacity, transform, filter;

@@ -12,7 +12,7 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #181c20;
+  background: #ebe5d2;
 }
 
 .scene-bg {
@@ -25,20 +25,23 @@
   z-index: 1;
   overflow: hidden;
   pointer-events: none;
-  background-color: #181c20;
+  background: radial-gradient(circle at 50% 44%, #f0ead8 0%, #ded9be 68%, #cbc6ab 100%);
 }
 
 .scene-bg--one .seamless-video {
   opacity: 0;
-  transition: opacity 0.6s ease-out;
+  transition: opacity 1.4s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: opacity;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
-.scene-bg--one .seamless-video.is-rendered {
+.scene-bg--one .seamless-video.is-rendered.is-opening-ready {
   opacity: 1;
 }
 
-/* Centered Ganeshji blessing image shown over the initial ~5s pause */
+/* Centered Ganeshji blessing image shown over the initial pause */
 .scene-ganesha {
   position: absolute;
   inset: 0;
@@ -50,12 +53,13 @@
   user-select: none;
   -webkit-user-select: none;
   opacity: 1;
+  filter: blur(0px);
   transform: translate3d(0, 0, 0) scale(1);
   transition:
     opacity 2.2s cubic-bezier(0.45, 0, 0.55, 1),
     filter 2.2s cubic-bezier(0.45, 0, 0.55, 1),
     transform 2.2s cubic-bezier(0.45, 0, 0.55, 1);
-  will-change: opacity, transform;
+  will-change: opacity, transform, filter;
 }
 
 .scene-ganesha.is-fading {
@@ -73,12 +77,20 @@
   gap: clamp(0.75rem, 2.5dvh, 1.5rem);
   width: min(92vw, 27rem);
   opacity: 0;
-  transform: translate3d(0, 6px, 0) scale(0.97);
-  transition: opacity 0.65s ease-out, transform 0.65s ease-out;
+  filter: blur(22px);
+  transform: translate3d(0, 0, 0) scale(1.06);
+  transition:
+    opacity 1.8s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 1.8s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.8s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform, filter;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 .scene-ganesha.is-ready .scene-ganesha__content {
   opacity: 1;
+  filter: blur(0px);
   transform: translate3d(0, 0, 0) scale(1);
 }
 
@@ -626,7 +638,7 @@
 /* ---- Opening Hero Page (Video 1 background with Top-Center Lockup) ---- */
 .scene-hero {
   position: absolute;
-  top: max(env(safe-area-inset-top), 2dvh);
+  top: max(calc(env(safe-area-inset-top) + 0.125rem), calc(clamp(2.2rem, 5.2dvh, 3.5rem) - 10px));
   left: 0;
   right: 0;
   margin-left: auto;
@@ -644,9 +656,9 @@
 
 .scene-hero .scene-logo {
   opacity: 0;
-  width: clamp(7rem, 30vw, 11rem);
+  width: clamp(8.5rem, min(36vw, 17dvh), 13rem);
   height: auto;
-  margin: 0 auto clamp(0.2rem, 0.8dvh, 0.45rem);
+  margin: 0 auto clamp(0.15rem, 0.55dvh, 0.35rem);
   filter: drop-shadow(0 4px 14px rgba(255, 255, 255, 0.85));
   user-select: none;
   -webkit-user-drag: none;
@@ -666,46 +678,54 @@
 }
 
 .scene-hero__name {
-  font-family: var(--font-hero-script, "Satisfy", "Marck Script", cursive);
-  font-weight: 400;
-  font-size: clamp(2.2rem, 7.6vw, 3.8rem);
-  color: #c87440;
+  font-family: "Golden Hopes Upright", "Golden Hopes", sans-serif;
+  font-style: normal;
+  font-weight: 700;
+  font-size: clamp(2.35rem, 8.2vw, 4.05rem);
+  color: #e97d45;
+  -webkit-text-stroke: 0.75px #e97d45;
+  paint-order: stroke fill;
   text-shadow:
-    0 1px 3px rgba(255, 255, 255, 0.95),
-    0 2px 12px rgba(255, 255, 255, 0.8);
+    0 1px 2px rgba(255, 255, 255, 0.98),
+    0 2px 12px rgba(255, 255, 255, 0.85);
   opacity: 0;
   will-change: opacity, transform;
   letter-spacing: 0.01em;
 }
 
 .scene-hero__amp {
-  font-family: var(--font-hero-script, "Satisfy", "Marck Script", cursive);
-  font-weight: 400;
-  font-size: clamp(1.8rem, 6.2vw, 3rem);
-  color: #c87440;
+  font-family: "Golden Hopes Upright", "Golden Hopes", sans-serif;
+  font-style: normal;
+  font-weight: 700;
+  font-size: clamp(1.95rem, 6.7vw, 3.25rem);
+  color: #e97d45;
+  -webkit-text-stroke: 0.65px #e97d45;
+  paint-order: stroke fill;
   text-shadow:
-    0 1px 3px rgba(255, 255, 255, 0.95),
-    0 2px 12px rgba(255, 255, 255, 0.8);
+    0 1px 2px rgba(255, 255, 255, 0.98),
+    0 2px 12px rgba(255, 255, 255, 0.85);
   opacity: 0;
   will-change: opacity, transform;
 }
 
 .scene-hero__married {
-  margin: clamp(0.25rem, 0.9dvh, 0.55rem) auto 0;
-  font-family: var(--font-hero-caps, "Cinzel", "Cormorant Garamond", Georgia, serif);
-  font-size: clamp(0.85rem, 2.7vw, 1.25rem);
-  font-weight: 600;
-  letter-spacing: clamp(0.22em, 0.7vw, 0.32em);
+  margin: clamp(0.22rem, 0.8dvh, 0.48rem) auto 0;
+  font-family: "Cinzel", Georgia, serif;
+  font-size: clamp(0.92rem, 2.95vw, 1.32rem);
+  font-weight: 800;
+  letter-spacing: clamp(0.2em, 0.62vw, 0.3em);
   line-height: 1.35;
   text-transform: uppercase;
-  color: #6e7f5d;
+  color: #96ae80;
+  -webkit-text-stroke: 0.3px #96ae80;
+  paint-order: stroke fill;
   text-align: center;
   max-width: min(90vw, 26rem);
   opacity: 0;
   will-change: opacity, transform;
   text-shadow:
-    0 1px 3px rgba(255, 255, 255, 0.95),
-    0 2px 8px rgba(255, 255, 255, 0.8);
+    0 1px 2px rgba(255, 255, 255, 0.98),
+    0 2px 10px rgba(255, 255, 255, 0.85);
 }
 
 @media (orientation: landscape) and (max-height: 600px) {
@@ -797,12 +817,12 @@
 .scene-formal-card__blessing {
   margin: 0 0 clamp(1.4rem, 4dvh, 2.6rem);
   max-width: 32ch;
-  font-family: var(--font-display);
+  font-family: "Cinzel", Georgia, serif;
   font-weight: 500;
   font-size: clamp(1.02rem, 3.4vw, 1.35rem);
   line-height: 1.55;
   letter-spacing: 0.02em;
-  color: #5c3826;
+  color: #e97d45;
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.45);
   will-change: opacity, transform;
 }
@@ -824,24 +844,25 @@
 
 .scene-formal-card__name {
   margin: 0 0 clamp(0.2rem, 0.7dvh, 0.45rem);
-  font-family: var(--font-script);
+  font-family: "Golden Hopes Upright", "Golden Hopes", sans-serif;
+  font-style: normal;
   font-weight: 400;
   font-size: clamp(2.9rem, 9.6vw, 4.4rem);
   line-height: 1.15;
   letter-spacing: 0.01em;
-  color: #9a2c22;
+  color: #772b3b;
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.5);
   will-change: opacity, transform;
 }
 
 .scene-formal-card__parents {
   margin: 0;
-  font-family: var(--font-display);
+  font-family: "Cinzel", Georgia, serif;
   font-weight: 500;
   font-size: clamp(0.96rem, 3.1vw, 1.25rem);
   line-height: 1.45;
   letter-spacing: 0.025em;
-  color: #5c3826;
+  color: #e97d45;
   text-shadow: 0 1px 1px rgba(255, 255, 255, 0.45);
   will-change: opacity, transform;
 }
@@ -1001,11 +1022,11 @@
 
 .scene-haldi__title {
   margin: 0 auto;
-  font-family: var(--font-haldi-script, "Caveat", "Satisfy", "Ephesis", cursive);
-  font-weight: 500;
+  font-family: "Arizonia", cursive;
+  font-weight: 400;
   font-size: clamp(3.2rem, 11vw, 5.2rem);
   line-height: 1.05;
-  color: #ea580c;
+  color: #ff751f;
   letter-spacing: 0.02em;
   text-shadow: 0 1px 3px rgba(255, 255, 255, 0.95), 0 2px 14px rgba(255, 255, 255, 0.85);
   opacity: 0;
@@ -1014,12 +1035,12 @@
 
 .scene-haldi__date {
   margin: clamp(0.12rem, 0.7dvh, 0.35rem) auto 0;
-  font-family: var(--font-haldi-display, "Cormorant Garamond", serif);
+  font-family: "Cinzel", Georgia, serif;
   font-size: clamp(1.25rem, 4.4vw, 2.15rem);
-  font-style: italic;
+  font-style: normal;
   font-weight: 600;
   line-height: 1.2;
-  color: #e5922e;
+  color: #ffbd59;
   letter-spacing: 0.03em;
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.95), 0 2px 10px rgba(255, 255, 255, 0.8);
   opacity: 0;
@@ -1043,13 +1064,13 @@
   flex-direction: column;
   align-items: center;
   gap: 0.12rem;
-  font-family: var(--font-hero-caps, "Cinzel", Georgia, serif);
+  font-family: "Cinzel", Georgia, serif;
   font-size: clamp(0.72rem, 2.45vw, 1.05rem);
   font-weight: 600;
   letter-spacing: 0.14em;
   line-height: 1.25;
   text-transform: uppercase;
-  color: #942630;
+  color: #b6333c;
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.95), 0 1px 6px rgba(255, 255, 255, 0.8);
   opacity: 0;
   will-change: opacity, transform;
@@ -1062,13 +1083,13 @@
   align-items: center;
   font-style: normal;
   gap: 0.16rem;
-  font-family: var(--font-hero-caps, "Cinzel", Georgia, serif);
+  font-family: "Cinzel", Georgia, serif;
   font-size: clamp(0.66rem, 2.2vw, 0.95rem);
   font-weight: 600;
   letter-spacing: clamp(0.06em, 0.2vw, 0.1em);
   line-height: 1.45;
   text-transform: uppercase;
-  color: #942630;
+  color: #b6333c;
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.95), 0 1px 6px rgba(255, 255, 255, 0.8);
   max-width: min(88vw, 24rem);
   opacity: 0;
@@ -1077,13 +1098,13 @@
 
 .scene-haldi__time {
   margin: clamp(0.2rem, 0.85dvh, 0.42rem) auto 0;
-  font-family: var(--font-hero-caps, "Cinzel", Georgia, serif);
+  font-family: "Cinzel", Georgia, serif;
   font-size: clamp(0.74rem, 2.45vw, 1.06rem);
   font-weight: 700;
   letter-spacing: 0.12em;
   line-height: 1.25;
   text-transform: uppercase;
-  color: #942630;
+  color: #b6333c;
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.95), 0 1px 6px rgba(255, 255, 255, 0.8);
   opacity: 0;
   will-change: opacity, transform;
@@ -1157,11 +1178,11 @@
 
 .scene-wedding__title {
   margin: 0 auto;
-  font-family: var(--font-wedding-script, "Alex Brush", "Allura", "Great Vibes", cursive);
+  font-family: "Arizonia", cursive;
   font-weight: 400;
   font-size: clamp(2.7rem, 8.8vw, 4.3rem);
   line-height: 1.0;
-  color: #8c1d2e;
+  color: #b6333c;
   letter-spacing: 0.02em;
   text-shadow: 0 1px 3px rgba(255, 255, 255, 0.95), 0 2px 14px rgba(255, 255, 255, 0.85);
   opacity: 0;
@@ -1170,11 +1191,11 @@
 
 .scene-wedding__date {
   margin: clamp(0.1rem, 0.4dvh, 0.25rem) auto 0;
-  font-family: var(--font-wedding-display, "Playfair Display", "Cormorant Garamond", serif);
+  font-family: "Cinzel", Georgia, serif;
   font-size: clamp(1.12rem, 3.7vw, 1.75rem);
   font-weight: 600;
   line-height: 1.15;
-  color: #be6858;
+  color: #e49f8f;
   letter-spacing: 0.02em;
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.95), 0 2px 10px rgba(255, 255, 255, 0.8);
   opacity: 0;
@@ -1198,13 +1219,13 @@
   flex-direction: column;
   align-items: center;
   gap: 0.1rem;
-  font-family: var(--font-hero-caps, "Cinzel", Georgia, serif);
+  font-family: "Cinzel", Georgia, serif;
   font-size: clamp(0.68rem, 2.2vw, 0.92rem);
   font-weight: 700;
   letter-spacing: 0.16em;
   line-height: 1.2;
   text-transform: uppercase;
-  color: #365335;
+  color: #96ae80;
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.95), 0 1px 6px rgba(255, 255, 255, 0.8);
   opacity: 0;
   will-change: opacity, transform;
@@ -1223,13 +1244,13 @@
   align-items: center;
   font-style: normal;
   gap: 0.1rem;
-  font-family: var(--font-hero-caps, "Cinzel", Georgia, serif);
+  font-family: "Cinzel", Georgia, serif;
   font-size: clamp(0.62rem, 2.1vw, 0.88rem);
   font-weight: 700;
   letter-spacing: clamp(0.05em, 0.16vw, 0.09em);
   line-height: 1.35;
   text-transform: uppercase;
-  color: #365335;
+  color: #96ae80;
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.95), 0 1px 6px rgba(255, 255, 255, 0.8);
   max-width: min(90vw, 24rem);
   opacity: 0;
@@ -1238,13 +1259,13 @@
 
 .scene-wedding__time {
   margin: clamp(0.12rem, 0.5dvh, 0.28rem) auto 0;
-  font-family: var(--font-hero-caps, "Cinzel", Georgia, serif);
+  font-family: "Cinzel", Georgia, serif;
   font-size: clamp(0.68rem, 2.2vw, 0.95rem);
   font-weight: 700;
   letter-spacing: 0.14em;
   line-height: 1.2;
   text-transform: uppercase;
-  color: #365335;
+  color: #96ae80;
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.95), 0 1px 6px rgba(255, 255, 255, 0.8);
   opacity: 0;
   will-change: opacity, transform;
@@ -1320,11 +1341,11 @@
 
 .scene-reception__title {
   margin: 0 auto;
-  font-family: var(--font-wedding-script, "Alex Brush", "Allura", "Great Vibes", cursive);
+  font-family: "Arizonia", cursive;
   font-weight: 400;
   font-size: clamp(2.7rem, 8.8vw, 4.3rem);
   line-height: 1.0;
-  color: #60865a;
+  color: #96ae80;
   letter-spacing: 0.02em;
   text-shadow: 0 1px 3px rgba(255, 255, 255, 0.95), 0 2px 14px rgba(255, 255, 255, 0.85);
   opacity: 0;
@@ -1333,11 +1354,11 @@
 
 .scene-reception__date {
   margin: clamp(0.1rem, 0.4dvh, 0.25rem) auto 0;
-  font-family: var(--font-wedding-display, "Playfair Display", "Cormorant Garamond", serif);
+  font-family: "Cinzel", Georgia, serif;
   font-size: clamp(1.12rem, 3.7vw, 1.75rem);
   font-weight: 600;
   line-height: 1.15;
-  color: #778f71;
+  color: #bcc69a;
   letter-spacing: 0.02em;
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.95), 0 2px 10px rgba(255, 255, 255, 0.8);
   opacity: 0;
@@ -1361,13 +1382,13 @@
   flex-direction: column;
   align-items: center;
   gap: 0.1rem;
-  font-family: var(--font-hero-caps, "Cinzel", Georgia, serif);
+  font-family: "Cinzel", Georgia, serif;
   font-size: clamp(0.68rem, 2.2vw, 0.92rem);
   font-weight: 700;
   letter-spacing: 0.16em;
   line-height: 1.2;
   text-transform: uppercase;
-  color: #d47c1b;
+  color: #f6921e;
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.95), 0 1px 6px rgba(255, 255, 255, 0.8);
   opacity: 0;
   will-change: opacity, transform;
@@ -1386,13 +1407,13 @@
   align-items: center;
   font-style: normal;
   gap: 0.1rem;
-  font-family: var(--font-hero-caps, "Cinzel", Georgia, serif);
+  font-family: "Cinzel", Georgia, serif;
   font-size: clamp(0.62rem, 2.1vw, 0.88rem);
   font-weight: 700;
   letter-spacing: clamp(0.05em, 0.16vw, 0.09em);
   line-height: 1.35;
   text-transform: uppercase;
-  color: #d47c1b;
+  color: #f6921e;
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.95), 0 1px 6px rgba(255, 255, 255, 0.8);
   max-width: min(90vw, 24rem);
   opacity: 0;
@@ -1401,13 +1422,13 @@
 
 .scene-reception__time {
   margin: clamp(0.12rem, 0.5dvh, 0.28rem) auto 0;
-  font-family: var(--font-hero-caps, "Cinzel", Georgia, serif);
+  font-family: "Cinzel", Georgia, serif;
   font-size: clamp(0.68rem, 2.2vw, 0.95rem);
   font-weight: 700;
   letter-spacing: 0.14em;
   line-height: 1.2;
   text-transform: uppercase;
-  color: #d47c1b;
+  color: #f6921e;
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.95), 0 1px 6px rgba(255, 255, 255, 0.8);
   opacity: 0;
   will-change: opacity, transform;

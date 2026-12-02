@@ -49,7 +49,7 @@ export function Stage({
   });
 
   return (
-    <div ref={stageRef} className="stage">
+    <div ref={stageRef} className={`stage ${activeStep === 2 ? "stage--countdown" : ""}`.trim()}>
       <div className="stage__viewport">
         {children}
 

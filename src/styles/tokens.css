@@ -41,7 +41,7 @@ body,
   height: 100%;
   height: 100dvh;
   overflow: hidden;
-  background: #181c20;
+  background: #ebe5d2;
   color: var(--ink);
   font-family: var(--font-body);
 }
@@ -110,10 +110,14 @@ a {
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-  transition: transform 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  transition: opacity 0.28s ease, transform 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
   touch-action: manipulation;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+.sound-toggle.is-pending {
+  opacity: 0;
 }
 
 .sound-toggle:hover {

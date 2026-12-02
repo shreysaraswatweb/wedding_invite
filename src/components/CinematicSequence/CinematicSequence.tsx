@@ -107,6 +107,8 @@ export function CinematicSequence({
   const rootRef = useRef<HTMLElement>(null);
   const ganeshaImgRef = useRef<HTMLImageElement>(null);
   const [videoRendered, setVideoRendered] = useState(initialStep > 0);
+  const [videoWaitTimedOut, setVideoWaitTimedOut] = useState(initialStep > 0);
+  const [ganeshaAssetsReady, setGaneshaAssetsReady] = useState(initialStep > 0);
   const [videoCompleted, setVideoCompleted] = useState(initialStep > 0);
   const [video1Paused, setVideo1Paused] = useState(initialStep === 0);
   const [ganeshaReady, setGaneshaReady] = useState(initialStep > 0);
@@ -126,9 +128,7 @@ export function CinematicSequence({
     if (!active || initialStep > 0) return;
 
     let cancelled = false;
-    let fadeTimer = 0;
-    let playTimer = 0;
-    let removeTimer = 0;
+    let imgCleanup: (() => void) | undefined;
     const readyPromises: Promise<unknown>[] = [];
 
     const img = ganeshaImgRef.current;
@@ -150,6 +150,10 @@ export function CinematicSequence({
             const onError = () => resolve();
             img.addEventListener("load", onDone, { once: true });
             img.addEventListener("error", onError, { once: true });
+            imgCleanup = () => {
+              img.removeEventListener("load", onDone);
+              img.removeEventListener("error", onError);
+            };
           }),
         );
       }
@@ -160,31 +164,68 @@ export function CinematicSequence({
     }
 
     const timeout = new Promise<void>((resolve) => {
-      window.setTimeout(resolve, 350);
+      window.setTimeout(resolve, 900);
     });
 
-    // Reveal Ganeshji cleanly only once image + Amita font are decoded (capped at 350ms) so mobile renders never flash or jump
     Promise.race([Promise.all(readyPromises), timeout]).then(() => {
-      if (cancelled) return;
-      setGaneshaReady(true);
-      fadeTimer = window.setTimeout(() => {
-        setGaneshaFading(true);
-      }, 1800);
-      playTimer = window.setTimeout(() => {
-        setVideo1Paused(false);
-      }, 2800);
-      removeTimer = window.setTimeout(() => {
-        setGaneshaGone(true);
-      }, 4200);
+      if (!cancelled) {
+        setGaneshaAssetsReady(true);
+      }
     });
 
     return () => {
       cancelled = true;
+      imgCleanup?.();
+    };
+  }, [active, initialStep]);
+
+  useEffect(() => {
+    if (!active || initialStep > 0 || videoRendered) return;
+    const capTimer = window.setTimeout(() => {
+      setVideoWaitTimedOut(true);
+    }, 1400);
+    return () => {
+      window.clearTimeout(capTimer);
+    };
+  }, [active, initialStep, videoRendered]);
+
+  useEffect(() => {
+    if (!active || initialStep > 0 || ganeshaReady) return;
+    if (!ganeshaAssetsReady || (!videoRendered && !videoWaitTimedOut)) return;
+
+    // Wait two painted frames at opacity:0 so both Ganeshji and video backdrop always fade in together smoothly
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        setGaneshaReady(true);
+      });
+    });
+
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+    };
+  }, [active, initialStep, ganeshaAssetsReady, videoRendered, videoWaitTimedOut, ganeshaReady]);
+
+  useEffect(() => {
+    if (!active || initialStep > 0 || !ganeshaReady) return;
+
+    const fadeTimer = window.setTimeout(() => {
+      setGaneshaFading(true);
+    }, 2800);
+    const playTimer = window.setTimeout(() => {
+      setVideo1Paused(false);
+    }, 3700);
+    const removeTimer = window.setTimeout(() => {
+      setGaneshaGone(true);
+    }, 5200);
+
+    return () => {
       window.clearTimeout(fadeTimer);
       window.clearTimeout(playTimer);
       window.clearTimeout(removeTimer);
     };
-  }, [active, initialStep]);
+  }, [active, initialStep, ganeshaReady]);
 
   const handleVideoRendered = useCallback(() => {
     setVideoRendered(true);
@@ -220,6 +261,7 @@ export function CinematicSequence({
           <SeamlessVideoBackground
             src={video1}
             active={active}
+            className={ganeshaReady ? "is-opening-ready" : ""}
             preload="auto"
             paused={initialStep === 0 ? video1Paused : activeStep !== 0}
             revealTime={15.0}

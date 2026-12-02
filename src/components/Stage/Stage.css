@@ -4,7 +4,7 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #181c20;
+  background: #ebe5d2;
 }
 
 /* The fixed picture frame with vertical bleed to eliminate subpixel gaps and white seams. */
@@ -14,9 +14,14 @@
   width: calc(100% + 4px);
   height: calc(100% + 12px);
   overflow: hidden;
-  background: #181c20;
+  background: #ebe5d2;
   touch-action: none;
   contain: layout paint;
+}
+
+.stage--countdown,
+.stage--countdown .stage__viewport {
+  background: #090d16;
 }
 
 /* Every scene is a full-frame layer, stacked in story order, filling the bleed viewport. */
