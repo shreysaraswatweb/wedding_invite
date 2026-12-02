@@ -443,169 +443,128 @@ export function useSceneScroll({
         }
       }
 
-      // --- Page 5: Wedding Ceremony Reveal ---
-      const weddingReveal = gsap.timeline({
-        paused: true,
-        defaults: { ease: "power2.out" },
+      // --- Page 5 (Wedding) & Page 6 (Reception): Unified Ceremony Reveal ---
+      const buildCeremonyReveal = ({
+        title,
+        date,
+        divider,
+        day,
+        venue,
+        time,
+        directions,
+      }: {
+        title?: HTMLElement | null;
+        date?: HTMLElement | null;
+        divider?: HTMLElement | null;
+        day?: HTMLElement | null;
+        venue?: HTMLElement | null;
+        time?: HTMLElement | null;
+        directions?: HTMLElement | null;
+      }) => {
+        const tl = gsap.timeline({
+          paused: true,
+          defaults: { ease: "power2.out" },
+        });
+
+        if (!reducedMotion) {
+          if (title) {
+            tl.fromTo(
+              title,
+              { opacity: 0, y: 16, scale: 0.94, filter: "blur(14px)" },
+              { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.65, ease: "power2.out" },
+              0.5,
+            );
+          }
+          if (date) {
+            tl.fromTo(
+              date,
+              { opacity: 0, y: 12, filter: "blur(14px)" },
+              { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.55, ease: "power2.out" },
+              "-=0.25",
+            );
+          }
+          if (divider) {
+            tl.fromTo(
+              divider,
+              { opacity: 0, scaleX: 0 },
+              { opacity: 1, scaleX: 1, duration: 0.45, ease: "power2.inOut" },
+              "-=0.3",
+            );
+          }
+          if (day) {
+            tl.fromTo(
+              day,
+              { opacity: 0, y: 10, filter: "blur(14px)" },
+              { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.5, ease: "power2.out" },
+              "-=0.2",
+            );
+          }
+          if (venue) {
+            tl.fromTo(
+              venue,
+              { opacity: 0, y: 14, scale: 0.97, filter: "blur(14px)" },
+              { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.6, ease: "power2.out" },
+              "-=0.15",
+            );
+          }
+          if (time) {
+            tl.fromTo(
+              time,
+              { opacity: 0, y: 10, filter: "blur(14px)" },
+              { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.55, ease: "power2.out" },
+              "-=0.25",
+            );
+          }
+          if (directions) {
+            tl.fromTo(
+              directions,
+              { opacity: 0, y: 10, scale: 0.95, filter: "blur(14px)" },
+              { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.55, ease: "power2.out" },
+              "-=0.2",
+            );
+          }
+          tl.set(
+            [title, date, divider, day, venue, time, directions].filter(Boolean),
+            { clearProps: "transform,filter" },
+          );
+        } else {
+          if (title) {
+            tl.to(title, { opacity: 1, duration: 0.4 }, 0.5);
+          }
+          const g1 = [date, divider].filter(Boolean) as HTMLElement[];
+          if (g1.length > 0) {
+            tl.to(g1, { opacity: 1, duration: 0.4 }, "+=0.15");
+          }
+          const g2 = [day, venue, time, directions].filter(Boolean) as HTMLElement[];
+          if (g2.length > 0) {
+            tl.to(g2, { opacity: 1, duration: 0.4 }, "+=0.15");
+          }
+        }
+
+        return tl;
+      };
+
+      const weddingReveal = buildCeremonyReveal({
+        title: weddingTitle,
+        date: weddingDate,
+        divider: weddingDivider,
+        day: weddingDay,
+        venue: weddingVenue,
+        time: weddingTime,
+        directions: weddingDirections,
       });
       weddingRevealRef.current = weddingReveal;
 
-      if (!reducedMotion) {
-        if (weddingTitle) {
-          weddingReveal.fromTo(
-            weddingTitle,
-            { opacity: 0, y: 16, scale: 0.94, filter: "blur(14px)" },
-            { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.8, ease: "power2.out" },
-            2.0,
-          );
-        }
-        if (weddingDate) {
-          weddingReveal.fromTo(
-            weddingDate,
-            { opacity: 0, y: 12, filter: "blur(14px)" },
-            { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.7, ease: "power2.out" },
-            "+=0.2",
-          );
-        }
-        if (weddingDivider) {
-          weddingReveal.fromTo(
-            weddingDivider,
-            { opacity: 0, scaleX: 0 },
-            { opacity: 1, scaleX: 1, duration: 0.6, ease: "power2.inOut" },
-            "-=0.35",
-          );
-        }
-        if (weddingDay) {
-          weddingReveal.fromTo(
-            weddingDay,
-            { opacity: 0, y: 10, filter: "blur(14px)" },
-            { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.6, ease: "power2.out" },
-            "-=0.2",
-          );
-        }
-        if (weddingVenue) {
-          weddingReveal.fromTo(
-            weddingVenue,
-            { opacity: 0, y: 14, scale: 0.97, filter: "blur(14px)" },
-            { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.75, ease: "power2.out" },
-            "+=0.15",
-          );
-        }
-        if (weddingTime) {
-          weddingReveal.fromTo(
-            weddingTime,
-            { opacity: 0, y: 10, filter: "blur(14px)" },
-            { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.65, ease: "power2.out" },
-            "-=0.25",
-          );
-        }
-        if (weddingDirections) {
-          weddingReveal.fromTo(
-            weddingDirections,
-            { opacity: 0, y: 10, scale: 0.95, filter: "blur(14px)" },
-            { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.65, ease: "power2.out" },
-            "-=0.2",
-          );
-        }
-        weddingReveal.set(
-          [weddingTitle, weddingDate, weddingDivider, weddingDay, weddingVenue, weddingTime, weddingDirections].filter(Boolean),
-          { clearProps: "transform,filter" },
-        );
-      } else {
-        if (weddingTitle) {
-          weddingReveal.to(weddingTitle, { opacity: 1, duration: 0.4 }, 2.0);
-        }
-        const g1 = [weddingDate, weddingDivider].filter(Boolean) as HTMLElement[];
-        if (g1.length > 0) {
-          weddingReveal.to(g1, { opacity: 1, duration: 0.4 }, "+=0.2");
-        }
-        const g2 = [weddingDay, weddingVenue, weddingTime, weddingDirections].filter(Boolean) as HTMLElement[];
-        if (g2.length > 0) {
-          weddingReveal.to(g2, { opacity: 1, duration: 0.4 }, "+=0.2");
-        }
-      }
-
-      // --- Page 6: Reception Reveal ---
-      const receptionReveal = gsap.timeline({
-        paused: true,
-        defaults: { ease: "power2.out" },
+      const receptionReveal = buildCeremonyReveal({
+        title: receptionTitle,
+        date: receptionDate,
+        divider: receptionDivider,
+        day: receptionDay,
+        venue: receptionVenue,
+        time: receptionTime,
+        directions: receptionDirections,
       });
       receptionRevealRef.current = receptionReveal;
-
-      if (!reducedMotion) {
-        if (receptionTitle) {
-          receptionReveal.fromTo(
-            receptionTitle,
-            { opacity: 0, y: 16, scale: 0.94, filter: "blur(14px)" },
-            { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.65, ease: "power2.out" },
-            0.5,
-          );
-        }
-        if (receptionDate) {
-          receptionReveal.fromTo(
-            receptionDate,
-            { opacity: 0, y: 12, filter: "blur(14px)" },
-            { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.55, ease: "power2.out" },
-            "-=0.25",
-          );
-        }
-        if (receptionDivider) {
-          receptionReveal.fromTo(
-            receptionDivider,
-            { opacity: 0, scaleX: 0 },
-            { opacity: 1, scaleX: 1, duration: 0.45, ease: "power2.inOut" },
-            "-=0.3",
-          );
-        }
-        if (receptionDay) {
-          receptionReveal.fromTo(
-            receptionDay,
-            { opacity: 0, y: 10, filter: "blur(14px)" },
-            { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.5, ease: "power2.out" },
-            "-=0.2",
-          );
-        }
-        if (receptionVenue) {
-          receptionReveal.fromTo(
-            receptionVenue,
-            { opacity: 0, y: 14, scale: 0.97, filter: "blur(14px)" },
-            { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.6, ease: "power2.out" },
-            "-=0.15",
-          );
-        }
-        if (receptionTime) {
-          receptionReveal.fromTo(
-            receptionTime,
-            { opacity: 0, y: 10, filter: "blur(14px)" },
-            { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.55, ease: "power2.out" },
-            "-=0.25",
-          );
-        }
-        if (receptionDirections) {
-          receptionReveal.fromTo(
-            receptionDirections,
-            { opacity: 0, y: 10, scale: 0.95, filter: "blur(14px)" },
-            { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.55, ease: "power2.out" },
-            "-=0.2",
-          );
-        }
-        receptionReveal.set(
-          [receptionTitle, receptionDate, receptionDivider, receptionDay, receptionVenue, receptionTime, receptionDirections].filter(Boolean),
-          { clearProps: "transform,filter" },
-        );
-      } else {
-        if (receptionTitle) {
-          receptionReveal.to(receptionTitle, { opacity: 1, duration: 0.4 }, 0.5);
-        }
-        const g1 = [receptionDate, receptionDivider].filter(Boolean) as HTMLElement[];
-        if (g1.length > 0) {
-          receptionReveal.to(g1, { opacity: 1, duration: 0.4 }, "+=0.15");
-        }
-        const g2 = [receptionDay, receptionVenue, receptionTime, receptionDirections].filter(Boolean) as HTMLElement[];
-        if (g2.length > 0) {
-          receptionReveal.to(g2, { opacity: 1, duration: 0.4 }, "+=0.15");
-        }
-      }
 
       // Rewind reveal timelines BEFORE a step transitions back into view (prevents blink)
       const unsubBeforeHero = onBeforeArrive("hero", () => {

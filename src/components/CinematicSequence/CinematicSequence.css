@@ -50,19 +50,18 @@
   user-select: none;
   -webkit-user-select: none;
   opacity: 1;
-  filter: blur(0px);
-  transform: scale(1);
+  transform: translate3d(0, 0, 0) scale(1);
   transition:
     opacity 2.2s cubic-bezier(0.45, 0, 0.55, 1),
     filter 2.2s cubic-bezier(0.45, 0, 0.55, 1),
     transform 2.2s cubic-bezier(0.45, 0, 0.55, 1);
-  will-change: opacity, filter, transform;
+  will-change: opacity, transform;
 }
 
 .scene-ganesha.is-fading {
   opacity: 0;
-  filter: blur(26px);
-  transform: scale(1.06);
+  filter: blur(22px);
+  transform: translate3d(0, 0, 0) scale(1.06);
 }
 
 .scene-ganesha__content {
@@ -73,7 +72,14 @@
   justify-content: center;
   gap: clamp(0.75rem, 2.5dvh, 1.5rem);
   width: min(92vw, 27rem);
-  animation: ganeshaSmoothEnter 0.7s ease-out both;
+  opacity: 0;
+  transform: translate3d(0, 6px, 0) scale(0.97);
+  transition: opacity 0.65s ease-out, transform 0.65s ease-out;
+}
+
+.scene-ganesha.is-ready .scene-ganesha__content {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
 }
 
 .scene-ganesha__halo {
@@ -86,11 +92,11 @@
   background: radial-gradient(
     ellipse at center,
     rgba(249, 243, 232, 0.98) 0%,
-    rgba(245, 234, 208, 0.94) 44%,
-    rgba(234, 218, 178, 0.72) 58%,
-    rgba(24, 28, 32, 0) 76%
+    rgba(245, 234, 208, 0.94) 36%,
+    rgba(234, 218, 178, 0.72) 54%,
+    rgba(234, 218, 178, 0.28) 68%,
+    rgba(24, 28, 32, 0) 82%
   );
-  filter: blur(20px);
   pointer-events: none;
   z-index: 0;
 }
@@ -137,6 +143,7 @@
   align-items: center;
   justify-content: center;
   width: clamp(9.5rem, 42vw, 15rem);
+  aspect-ratio: 552 / 807;
   max-width: 70%;
 }
 
@@ -195,20 +202,10 @@
   position: relative;
   width: 100%;
   height: auto;
+  aspect-ratio: 552 / 807;
   object-fit: contain;
   filter: drop-shadow(0 4px 14px rgba(130, 40, 20, 0.18));
   transform: translateZ(0);
-}
-
-@keyframes ganeshaSmoothEnter {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
 }
 
 .scene-bg--card {
@@ -539,14 +536,21 @@
 
 .scene-two__dates {
   display: block;
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: min(8.2cqi, 2.1rem);
-  line-height: 1.1;
+  font-family: var(--font-hero-caps, "Cinzel", Georgia, serif);
+  font-weight: 600;
+  font-size: clamp(0.88rem, min(5.4cqi, 1.32rem), 1.32rem);
+  letter-spacing: 0.15em;
+  padding-left: 0.15em;
+  line-height: 1.15;
+  text-transform: uppercase;
   white-space: nowrap;
   font-variant-numeric: lining-nums;
-  color: var(--ivory);
-  text-shadow: 0 2px 14px rgba(20, 16, 34, 0.55);
+  background: linear-gradient(180deg, #fffaf0 0%, #f1ddb0 52%, #cda255 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 10px rgba(230, 211, 163, 0.32));
 }
 
 .scene-two__dates-btn {

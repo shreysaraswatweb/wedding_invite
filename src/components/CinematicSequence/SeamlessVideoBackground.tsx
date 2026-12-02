@@ -64,10 +64,15 @@ export function SeamlessVideoBackground({
   const onRenderedRef = useRef(onVideoRendered);
   const onInitialCompleteRef = useRef(onInitialComplete);
   const onRevealRef = useRef(onReveal);
+  const activeRef = useRef(active);
+  const pausedRef = useRef(paused);
+  const boomerangActionsRef = useRef<{ resumeOrStart: () => void; pause: () => void } | null>(null);
   useEffect(() => {
     onRenderedRef.current = onVideoRendered;
     onInitialCompleteRef.current = onInitialComplete;
     onRevealRef.current = onReveal;
+    activeRef.current = active;
+    pausedRef.current = paused;
   });
 
   const isBoomerang = boomerangStart !== undefined && boomerangEnd !== undefined;
@@ -88,6 +93,7 @@ export function SeamlessVideoBackground({
     let fallbackCleanup: (() => void) | null = null;
     let hasCompletedFirstRun = false;
     let hasTriggeredReveal = false;
+    let hasStartedForward = false;
     let isBoomerangRunning = false;
     const frames: ImageBitmap[] = [];
     let frameSeq = 0;
@@ -146,7 +152,7 @@ export function SeamlessVideoBackground({
       if (!ctx || activeFrames.length < 5) {
         // Fallback: continuous video loop between bStart and bEnd without blanking screen
         const onFallbackTimeUpdate = () => {
-          if (!active) return;
+          if (!activeRef.current) return;
           if (vid.currentTime >= bEnd) {
             vid.currentTime = bStart;
             vid.play().catch(() => {});
@@ -176,7 +182,7 @@ export function SeamlessVideoBackground({
       const targetInterval = 1000 / 30; // 30 fps
 
       const boomerangTick = (now: number) => {
-        if (!active) {
+        if (!activeRef.current) {
           animId = requestAnimationFrame(boomerangTick);
           return;
         }
@@ -273,6 +279,7 @@ export function SeamlessVideoBackground({
       cancelAnimationFrame(animId);
       hasCompletedFirstRun = false;
       hasTriggeredReveal = false;
+      hasStartedForward = true;
       isBoomerangRunning = false;
       frames.filter(Boolean).forEach((bmp) => {
         try {
@@ -313,6 +320,7 @@ export function SeamlessVideoBackground({
       // Pause decoding immediately; defer seeking to 0 until after scene dissolve settles so transitions stay silky smooth
       vid.pause();
       ambientRef.current?.pause();
+      hasStartedForward = false;
       isBoomerangRunning = false;
       canvas.style.display = "none";
       vid.style.opacity = "1";
@@ -326,6 +334,23 @@ export function SeamlessVideoBackground({
           ambientRef.current.currentTime = 0;
         }
       }, 1650);
+    };
+
+    boomerangActionsRef.current = {
+      resumeOrStart: () => {
+        if (!hasStartedForward || isBoomerangRunning || hasCompletedFirstRun) {
+          startForwardPlayback();
+        } else {
+          vid.play().catch(() => {});
+        }
+      },
+      pause: () => {
+        if (!hasStartedForward) {
+          vid.pause();
+        } else {
+          pausePlayback();
+        }
+      },
     };
 
     let unsubArrival: (() => void) | undefined;
@@ -350,10 +375,10 @@ export function SeamlessVideoBackground({
         })
       );
     } else {
-      if (active && !paused) {
+      if (activeRef.current && !pausedRef.current) {
         startForwardPlayback();
       } else {
-        pausePlayback();
+        vid.pause();
       }
     }
 
@@ -370,13 +395,14 @@ export function SeamlessVideoBackground({
     const onVisibilityChange = () => {
       if (document.hidden) {
         if (!hasCompletedFirstRun) vid.pause();
-      } else if (active && !paused) {
+      } else if (activeRef.current && !pausedRef.current) {
         if (!hasCompletedFirstRun) vid.play().catch(() => {});
       }
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
+      boomerangActionsRef.current = null;
       clearPendingTimers();
       fallbackCleanup?.();
       fallbackCleanup = null;
@@ -395,7 +421,17 @@ export function SeamlessVideoBackground({
       unsubArrival?.();
       unsubOthers.forEach((u) => u());
     };
-  }, [active, isBoomerang, boomerangStart, boomerangEnd, startOnArrival, paused, revealTime]);
+  }, [isBoomerang, boomerangStart, boomerangEnd, startOnArrival, revealTime]);
+
+  // Toggle paused / active smoothly without tearing down the video setup or frame cache
+  useEffect(() => {
+    if (!isBoomerang || startOnArrival) return;
+    if (active && !paused) {
+      boomerangActionsRef.current?.resumeOrStart();
+    } else {
+      boomerangActionsRef.current?.pause();
+    }
+  }, [active, isBoomerang, paused, startOnArrival]);
 
   // -------------------------------------------------------------
   // STANDARD PLAYBACK MODE (Single Player or Dual A/B Crossfade)

@@ -105,9 +105,11 @@ export function CinematicSequence({
   onHeroReveal,
 }: CinematicSequenceProps) {
   const rootRef = useRef<HTMLElement>(null);
+  const ganeshaImgRef = useRef<HTMLImageElement>(null);
   const [videoRendered, setVideoRendered] = useState(initialStep > 0);
   const [videoCompleted, setVideoCompleted] = useState(initialStep > 0);
-  const [video1Paused, setVideo1Paused] = useState(true);
+  const [video1Paused, setVideo1Paused] = useState(initialStep === 0);
+  const [ganeshaReady, setGaneshaReady] = useState(initialStep > 0);
   const [ganeshaFading, setGaneshaFading] = useState(initialStep > 0);
   const [ganeshaGone, setGaneshaGone] = useState(initialStep > 0);
   const { wedding, coupleDetails, countdown } = invitation;
@@ -122,16 +124,62 @@ export function CinematicSequence({
 
   useEffect(() => {
     if (!active || initialStep > 0) return;
-    const fadeTimer = window.setTimeout(() => {
-      setGaneshaFading(true);
-    }, 1800);
-    const playTimer = window.setTimeout(() => {
-      setVideo1Paused(false);
-    }, 2800);
-    const removeTimer = window.setTimeout(() => {
-      setGaneshaGone(true);
-    }, 4200);
+
+    let cancelled = false;
+    let fadeTimer = 0;
+    let playTimer = 0;
+    let removeTimer = 0;
+    const readyPromises: Promise<unknown>[] = [];
+
+    const img = ganeshaImgRef.current;
+    if (img) {
+      if (img.complete && img.naturalWidth > 0) {
+        if (typeof img.decode === "function") {
+          readyPromises.push(img.decode().catch(() => {}));
+        }
+      } else {
+        readyPromises.push(
+          new Promise<void>((resolve) => {
+            const onDone = () => {
+              if (typeof img.decode === "function") {
+                img.decode().catch(() => {}).finally(resolve);
+              } else {
+                resolve();
+              }
+            };
+            const onError = () => resolve();
+            img.addEventListener("load", onDone, { once: true });
+            img.addEventListener("error", onError, { once: true });
+          }),
+        );
+      }
+    }
+
+    if (document.fonts && typeof document.fonts.load === "function") {
+      readyPromises.push(document.fonts.load('700 1em "Amita"').catch(() => {}));
+    }
+
+    const timeout = new Promise<void>((resolve) => {
+      window.setTimeout(resolve, 350);
+    });
+
+    // Reveal Ganeshji cleanly only once image + Amita font are decoded (capped at 350ms) so mobile renders never flash or jump
+    Promise.race([Promise.all(readyPromises), timeout]).then(() => {
+      if (cancelled) return;
+      setGaneshaReady(true);
+      fadeTimer = window.setTimeout(() => {
+        setGaneshaFading(true);
+      }, 1800);
+      playTimer = window.setTimeout(() => {
+        setVideo1Paused(false);
+      }, 2800);
+      removeTimer = window.setTimeout(() => {
+        setGaneshaGone(true);
+      }, 4200);
+    });
+
     return () => {
+      cancelled = true;
       window.clearTimeout(fadeTimer);
       window.clearTimeout(playTimer);
       window.clearTimeout(removeTimer);
@@ -173,7 +221,7 @@ export function CinematicSequence({
             src={video1}
             active={active}
             preload="auto"
-            paused={video1Paused}
+            paused={initialStep === 0 ? video1Paused : activeStep !== 0}
             revealTime={15.0}
             onReveal={handleVideoCompleted}
             boomerangStart={16.92}
@@ -185,7 +233,7 @@ export function CinematicSequence({
         {/* Centered Ganeshji mantra & artwork shown during the initial pause + gentle blur dissolve */}
         {active && !ganeshaGone && (
           <div
-            className={`scene-ganesha ${ganeshaFading ? "is-fading" : ""}`}
+            className={`scene-ganesha ${ganeshaReady ? "is-ready" : ""} ${ganeshaFading ? "is-fading" : ""}`}
             aria-hidden="true"
           >
             <div className="scene-ganesha__content">
@@ -199,8 +247,11 @@ export function CinematicSequence({
               </p>
               <div className="scene-ganesha__wrap">
                 <img
+                  ref={ganeshaImgRef}
                   src="/images/ganeshji.png"
                   alt=""
+                  width={552}
+                  height={807}
                   className="scene-ganesha__img"
                   loading="eager"
                   decoding="sync"
@@ -231,7 +282,7 @@ export function CinematicSequence({
           <SeamlessVideoBackground
             src={countdownVideo}
             active={countdownActive}
-            preload={videoRendered ? "auto" : "metadata"}
+            preload={(videoRendered && ganeshaGone) || activeStep >= 1 ? "auto" : "metadata"}
             crossfadeDuration={1.4}
           />
         </div>

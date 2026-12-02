@@ -7,8 +7,10 @@
   position: relative;
   border-radius: 12px;
   border: 1px solid rgba(230, 211, 163, 0.65);
-  background: rgba(26, 24, 46, 0.45);
-  box-shadow: 0 10px 28px -14px rgba(10, 8, 20, 0.6);
+  background: linear-gradient(180deg, rgba(34, 30, 58, 0.72), rgba(24, 22, 44, 0.58));
+  box-shadow:
+    inset 0 0 0 1px rgba(230, 211, 163, 0.16),
+    0 10px 28px -14px rgba(10, 8, 20, 0.6);
   pointer-events: auto;
   user-select: none;
   -webkit-user-select: none;
