@@ -1184,7 +1184,7 @@
   margin: 0 auto;
   font-family: var(--font-wedding-script, "Alex Brush", "Allura", "Great Vibes", cursive);
   font-weight: 400;
-  font-size: clamp(2.7rem, 8.8vw, 4.3rem);
+  font-size: 60px;
   line-height: 1.0;
   color: #b6333c;
   letter-spacing: 0.02em;
@@ -1347,7 +1347,7 @@
   margin: 0 auto;
   font-family: var(--font-wedding-script, "Alex Brush", "Allura", "Great Vibes", cursive);
   font-weight: 400;
-  font-size: clamp(2.7rem, 8.8vw, 4.3rem);
+  font-size: 60px;
   line-height: 1.0;
   color: #96ae80;
   letter-spacing: 0.02em;
