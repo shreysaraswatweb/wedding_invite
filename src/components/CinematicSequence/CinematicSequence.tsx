@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { invitation } from "../../config/invitation";
+import { markExternalReturnStep } from "../../stage/stepPersistence";
 import { haptic } from "../../utils/haptic";
 import { useSceneScroll } from "../../animations/useSceneScroll";
 import { Countdown } from "../Countdown/Countdown";
@@ -47,11 +48,13 @@ function DirectionsCapsule({
   iconClassName,
   href,
   ariaLabel,
+  stepIndex,
 }: {
   className: string;
   iconClassName: string;
   href: string;
   ariaLabel: string;
+  stepIndex: number;
 }) {
   return (
     <a
@@ -60,6 +63,7 @@ function DirectionsCapsule({
       target="_blank"
       rel="noopener noreferrer"
       aria-label={ariaLabel}
+      onClick={() => markExternalReturnStep(stepIndex)}
     >
       <svg
         className={`scene-directions__icon ${iconClassName}`}
@@ -82,6 +86,7 @@ function DirectionsCapsule({
 type CinematicSequenceProps = {
   active: boolean;
   activeStep?: number;
+  initialStep?: number;
   /** The stage is active and ready in front of the guest. */
   settled: boolean;
   reducedMotion: boolean;
@@ -93,17 +98,18 @@ type CinematicSequenceProps = {
 export function CinematicSequence({
   active,
   activeStep = 0,
+  initialStep = 0,
   settled,
   reducedMotion,
   stage,
   onHeroReveal,
 }: CinematicSequenceProps) {
   const rootRef = useRef<HTMLElement>(null);
-  const [videoRendered, setVideoRendered] = useState(false);
-  const [videoCompleted, setVideoCompleted] = useState(false);
+  const [videoRendered, setVideoRendered] = useState(initialStep > 0);
+  const [videoCompleted, setVideoCompleted] = useState(initialStep > 0);
   const [video1Paused, setVideo1Paused] = useState(true);
-  const [ganeshaFading, setGaneshaFading] = useState(false);
-  const [ganeshaGone, setGaneshaGone] = useState(false);
+  const [ganeshaFading, setGaneshaFading] = useState(initialStep > 0);
+  const [ganeshaGone, setGaneshaGone] = useState(initialStep > 0);
   const { wedding, coupleDetails, countdown } = invitation;
   const framed = Boolean(countdown.artAspect);
   // "Countdown to Forever" → main word, a small linking word ("to"), and the rest.
@@ -111,11 +117,11 @@ export function CinematicSequence({
   const headingLink = headingWords.length > 1 && headingWords[0].length <= 3 ? headingWords[0] : "";
   const headingRest = (headingLink ? headingWords.slice(1) : headingWords).join(" ");
   const frameStyle = { "--art-aspect": countdown.artAspect } as CSSProperties;
-  const countdownActive = active && activeStep >= 1 && activeStep <= 3;
-  const haldiActive = active && activeStep >= 2 && activeStep <= 4;
+  const countdownActive = active && activeStep === 2;
+  const haldiActive = active && activeStep === 3;
 
   useEffect(() => {
-    if (!active) return;
+    if (!active || initialStep > 0) return;
     const fadeTimer = window.setTimeout(() => {
       setGaneshaFading(true);
     }, 1800);
@@ -130,7 +136,7 @@ export function CinematicSequence({
       window.clearTimeout(playTimer);
       window.clearTimeout(removeTimer);
     };
-  }, [active]);
+  }, [active, initialStep]);
 
   const handleVideoRendered = useCallback(() => {
     setVideoRendered(true);
@@ -225,7 +231,7 @@ export function CinematicSequence({
           <SeamlessVideoBackground
             src={countdownVideo}
             active={countdownActive}
-            preload={activeStep >= 1 ? "auto" : "metadata"}
+            preload={videoRendered ? "auto" : "metadata"}
             crossfadeDuration={1.4}
           />
         </div>
@@ -384,6 +390,7 @@ export function CinematicSequence({
                 iconClassName="scene-haldi__directions-icon"
                 href="https://maps.app.goo.gl/BYWBTCGawCotxKJ86"
                 ariaLabel="Get directions to Haldi ceremony venue on Google Maps (opens in a new tab)"
+                stepIndex={3}
               />
             </div>
           </div>
@@ -411,6 +418,7 @@ export function CinematicSequence({
                 iconClassName="scene-wedding__directions-icon"
                 href="https://www.google.com/maps/search/?api=1&query=Queens+Land+Celebration+Lawn+%26+Banquet+Nagpur"
                 ariaLabel="Get directions to Wedding ceremony venue on Google Maps (opens in a new tab)"
+                stepIndex={4}
               />
             </div>
           </div>
@@ -438,6 +446,7 @@ export function CinematicSequence({
                 iconClassName="scene-reception__directions-icon"
                 href="https://www.google.com/maps/search/?api=1&query=Lamba+Celebration+Kamptee+Road+Nagpur"
                 ariaLabel="Get directions to Reception venue on Google Maps (opens in a new tab)"
+                stepIndex={5}
               />
             </div>
           </div>

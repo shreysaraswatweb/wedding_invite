@@ -7,6 +7,7 @@ import "./Stage.css";
 type StageProps = {
   stageRef: RefObject<HTMLDivElement | null>;
   active: boolean;
+  initialStep?: number;
   settled?: boolean;
   reducedMotion: boolean;
   showControls?: boolean;
@@ -22,6 +23,7 @@ type StageProps = {
 export function Stage({
   stageRef,
   active,
+  initialStep = 0,
   settled = true,
   reducedMotion,
   showControls = true,
@@ -29,12 +31,13 @@ export function Stage({
   onStepChange,
   children,
 }: StageProps) {
-  const [activeStep, setActiveStep] = useState(0);
+  const [activeStep, setActiveStep] = useState(initialStep);
   const controlsVisible = showControls || activeStep > 0;
 
   const { goToStep, nextStep } = useStageTransitions({
     stage: stageRef,
     enabled: active,
+    initialStep,
     canNavigate: controlsVisible,
     settled,
     reducedMotion,

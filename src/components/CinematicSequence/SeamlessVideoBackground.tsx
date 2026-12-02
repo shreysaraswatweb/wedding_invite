@@ -460,6 +460,7 @@ export function SeamlessVideoBackground({
 
     let primaryIndex = 0;
     let isCrossfading = false;
+    let secondaryPrimed = false;
     let animId = 0;
 
     const playPrimary = () => {
@@ -478,41 +479,53 @@ export function SeamlessVideoBackground({
     playPrimary();
 
     const tick = () => {
-
       const primary = primaryIndex === 0 ? vidA : vidB;
       const secondary = primaryIndex === 0 ? vidB : vidA;
 
       if (!isNaN(primary.duration) && primary.duration > 0) {
         const timeRemaining = primary.duration - primary.currentTime;
 
+        if (!secondaryPrimed && timeRemaining <= crossfadeDuration + 0.6) {
+          secondaryPrimed = true;
+          if (Math.abs(secondary.currentTime) > 0.05) {
+            secondary.currentTime = 0;
+          }
+        }
+
         if (timeRemaining <= crossfadeDuration && timeRemaining > 0) {
           if (!isCrossfading) {
             isCrossfading = true;
-            secondary.currentTime = 0;
-            secondary.play().catch(() => {});
+            if (secondary.paused) {
+              secondary.play().catch(() => {});
+            }
           }
 
-          const elapsed = crossfadeDuration - timeRemaining;
-          const linear = Math.min(1, Math.max(0, elapsed / crossfadeDuration));
-          const blend = (1 - Math.cos(linear * Math.PI)) / 2;
+          if (secondary.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+            const elapsed = crossfadeDuration - timeRemaining;
+            const linear = Math.min(1, Math.max(0, elapsed / crossfadeDuration));
+            const blend = (1 - Math.cos(linear * Math.PI)) / 2;
 
-          primary.style.opacity = String(1 - blend);
-          secondary.style.opacity = String(blend);
+            primary.style.opacity = String(1 - blend);
+            secondary.style.opacity = String(blend);
+          }
         } else if (timeRemaining <= 0.08 || primary.ended) {
           if (!isCrossfading) {
-            secondary.currentTime = 0;
+            isCrossfading = true;
+            if (Math.abs(secondary.currentTime) > 0.05) {
+              secondary.currentTime = 0;
+            }
             secondary.play().catch(() => {});
           }
-          primary.pause();
-          primary.currentTime = 0;
-          primary.style.opacity = "0";
-          secondary.style.opacity = "1";
 
-          primaryIndex = primaryIndex === 0 ? 1 : 0;
-          isCrossfading = false;
-        } else if (!isCrossfading) {
-          primary.style.opacity = "1";
-          secondary.style.opacity = "0";
+          if (secondary.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+            primary.pause();
+            primary.style.opacity = "0";
+            secondary.style.opacity = "1";
+
+            primaryIndex = primaryIndex === 0 ? 1 : 0;
+            isCrossfading = false;
+            secondaryPrimed = false;
+          }
         }
       }
 
@@ -649,7 +662,7 @@ export function SeamlessVideoBackground({
           src={src}
           muted
           playsInline
-          preload={preload}
+          preload={hasRendered ? preload : "metadata"}
           disablePictureInPicture
           disableRemotePlayback
           className="seamless-video__media"

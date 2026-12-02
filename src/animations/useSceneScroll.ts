@@ -305,7 +305,7 @@ export function useSceneScroll({
         if (countdownKicker) {
           countdownReveal.fromTo(
             countdownKicker,
-            { opacity: 0, y: 8, filter: "blur(14px)" },
+            { opacity: 0, y: 8, filter: "blur(10px)" },
             { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.45 },
             0,
           );
@@ -313,7 +313,7 @@ export function useSceneScroll({
         if (countdownHeading) {
           countdownReveal.fromTo(
             countdownHeading,
-            { opacity: 0, y: 12, scale: 0.985, filter: "blur(14px)" },
+            { opacity: 0, y: 12, scale: 0.985, filter: "blur(10px)" },
             { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.55 },
             0.08,
           );
@@ -337,7 +337,7 @@ export function useSceneScroll({
         if (countdownScratch) {
           countdownReveal.fromTo(
             countdownScratch,
-            { opacity: 0, y: 12, scale: 0.98, filter: "blur(14px)" },
+            { opacity: 0, y: 12, scale: 0.98, filter: "blur(10px)" },
             { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.5 },
             0.42,
           );
@@ -345,8 +345,8 @@ export function useSceneScroll({
         if (countdownPanel) {
           countdownReveal.fromTo(
             countdownPanel,
-            { opacity: 0, y: 14, scale: 0.98, filter: "blur(14px)" },
-            { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.55 },
+            { opacity: 0, y: 14, scale: 0.98 },
+            { opacity: 1, y: 0, scale: 1, duration: 0.55 },
             0.52,
           );
         }
@@ -646,7 +646,6 @@ export function useSceneScroll({
       // Event listener for arriving at the countdown chapter (Page 3)
       const unsubCountdown = onArrival("countdown", () => {
         copyTwo.classList.add("is-interactive");
-        window.dispatchEvent(new Event("resize"));
         if (countdownRevealRef.current) {
           countdownRevealRef.current.restart();
         }
@@ -654,7 +653,6 @@ export function useSceneScroll({
 
       // Event listener for arriving at the celebrations / Haldi chapter (Page 4)
       const unsubCelebrations = onArrival("celebrations", () => {
-        window.dispatchEvent(new Event("resize"));
         if (haldiRevealRef.current) {
           haldiRevealRef.current.restart();
         }
@@ -662,7 +660,6 @@ export function useSceneScroll({
 
       // Event listener for arriving at ceremony 4 (Page 5)
       const unsubCeremonyFour = onArrival("ceremony-four", () => {
-        window.dispatchEvent(new Event("resize"));
         if (weddingRevealRef.current) {
           weddingRevealRef.current.restart();
         }
@@ -670,7 +667,6 @@ export function useSceneScroll({
 
       // Event listener for arriving at ceremony 5 (Page 6)
       const unsubCeremonyFive = onArrival("ceremony-five", () => {
-        window.dispatchEvent(new Event("resize"));
         if (receptionRevealRef.current) {
           receptionRevealRef.current.restart();
         }

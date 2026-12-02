@@ -4,15 +4,17 @@ import { CinematicSequence } from "./components/CinematicSequence/CinematicSeque
 import { Stage } from "./components/Stage/Stage";
 import { WarmRegards } from "./components/WarmRegards/WarmRegards";
 import { invitation } from "./config/invitation";
+import { consumePendingExternalReturn, resolveRestoredStep } from "./stage/stepPersistence";
 import { usePrefersReducedMotion } from "./hooks/usePrefersReducedMotion";
 
 export default function App() {
   const reducedMotion = usePrefersReducedMotion();
   const stageRef = useRef<HTMLDivElement>(null);
   const songRef = useRef<HTMLAudioElement>(null);
+  const [initialStep] = useState(() => resolveRestoredStep());
   const [muted, setMuted] = useState(false);
-  const [activeStep, setActiveStep] = useState(0);
-  const [heroTextRevealed, setHeroTextRevealed] = useState(false);
+  const [activeStep, setActiveStep] = useState(initialStep);
+  const [heroTextRevealed, setHeroTextRevealed] = useState(initialStep > 0);
   const userMutedRef = useRef(false);
   const seekListenerAttachedRef = useRef(false);
   const handleHeroReveal = useCallback(() => setHeroTextRevealed(true), []);
@@ -205,7 +207,33 @@ export default function App() {
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute("content", "#181c20");
-  }, []);
+
+    if (initialStep > 0) {
+      consumePendingExternalReturn();
+    }
+
+    let leftPage = false;
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        leftPage = true;
+      } else if (leftPage && document.visibilityState === "visible") {
+        leftPage = false;
+        consumePendingExternalReturn();
+      }
+    };
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        consumePendingExternalReturn();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pageshow", handlePageShow);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pageshow", handlePageShow);
+    };
+  }, [initialStep]);
 
   return (
     <main>
@@ -239,6 +267,7 @@ export default function App() {
       <Stage
         stageRef={stageRef}
         active={true}
+        initialStep={initialStep}
         settled={true}
         reducedMotion={reducedMotion}
         showControls={heroTextRevealed}
@@ -247,6 +276,7 @@ export default function App() {
         <CinematicSequence
           active={true}
           activeStep={activeStep}
+          initialStep={initialStep}
           settled={true}
           reducedMotion={reducedMotion}
           stage={stageRef}

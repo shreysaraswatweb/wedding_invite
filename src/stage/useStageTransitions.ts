@@ -1,19 +1,163 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import gsap from "gsap";
 import { getInkWashController } from "../components/Stage/inkWashEngine";
 import { arriveAt, beforeArrive } from "./arrival";
 import { STAGE_STEPS } from "./stageSteps";
+import { saveCurrentStep } from "./stepPersistence";
 import { haptic } from "../utils/haptic";
 
 type Args = {
   stage: RefObject<HTMLElement | null>;
   enabled: boolean;
+  initialStep?: number;
   canNavigate?: boolean;
   settled?: boolean;
   reducedMotion: boolean;
   onSceneChange?: (sceneId: string) => void;
   onStepChange?: (stepIndex: number) => void;
 };
+
+function queryStageDom(stageEl: HTMLElement) {
+  const cinemaEl = stageEl.querySelector<HTMLElement>('[data-stage-scene="cinema"]');
+  const warmRegardsEl = stageEl.querySelector<HTMLElement>('[data-stage-scene="warm-regards"]');
+  const warmRegardsInner = warmRegardsEl?.querySelector<HTMLElement>(".warm-regards__inner") ?? null;
+  const washEl = stageEl.querySelector<HTMLElement>(".stage-wash");
+  const washCanvasEl = washEl?.querySelector<HTMLCanvasElement>(".stage-wash__canvas") ?? null;
+  const inkController = getInkWashController(washCanvasEl);
+
+  const heroEl = cinemaEl?.querySelector<HTMLElement>(".scene-hero") ?? null;
+  const bgOne = cinemaEl?.querySelector<HTMLElement>(".scene-bg--one") ?? null;
+  const bgCard = cinemaEl?.querySelector<HTMLElement>(".scene-bg--card") ?? null;
+  const bgTwo = cinemaEl?.querySelector<HTMLElement>(".scene-bg--two") ?? null;
+  const bgThree = cinemaEl?.querySelector<HTMLElement>(".scene-bg--three") ?? null;
+  const bgFour = cinemaEl?.querySelector<HTMLElement>(".scene-bg--four") ?? null;
+  const bgFive = cinemaEl?.querySelector<HTMLElement>(".scene-bg--five") ?? null;
+  const copyTwo = cinemaEl?.querySelector<HTMLElement>(".scene-copy--two") ?? null;
+  const copyThree = cinemaEl?.querySelector<HTMLElement>(".scene-copy--three") ?? null;
+  const copyFour = cinemaEl?.querySelector<HTMLElement>(".scene-copy--four") ?? null;
+  const copyFive = cinemaEl?.querySelector<HTMLElement>(".scene-copy--five") ?? null;
+  const formalCardEl = cinemaEl?.querySelector<HTMLElement>(".scene-formal-card") ?? null;
+
+  const layerMap: Record<number, HTMLElement | null> = {
+    0: cinemaEl,
+    1: cinemaEl,
+    2: cinemaEl,
+    3: cinemaEl,
+    4: cinemaEl,
+    5: cinemaEl,
+    6: warmRegardsEl,
+  };
+
+  const stepBgMap: Record<number, HTMLElement | null> = {
+    0: bgOne,
+    1: bgCard,
+    2: bgTwo,
+    3: bgThree,
+    4: bgFour,
+    5: bgFive,
+    6: warmRegardsEl,
+  };
+
+  const copyMap: Record<number, HTMLElement | null> = {
+    0: heroEl,
+    1: formalCardEl,
+    2: copyTwo,
+    3: copyThree,
+    4: copyFour,
+    5: copyFive,
+    6: warmRegardsInner,
+  };
+
+  return {
+    cinemaEl,
+    warmRegardsEl,
+    warmRegardsInner,
+    washEl,
+    inkController,
+    heroEl,
+    bgOne,
+    bgCard,
+    bgTwo,
+    bgThree,
+    bgFour,
+    bgFive,
+    copyTwo,
+    copyThree,
+    copyFour,
+    copyFive,
+    formalCardEl,
+    layerMap,
+    stepBgMap,
+    copyMap,
+  };
+}
+
+type StageDom = ReturnType<typeof queryStageDom>;
+
+function clearTempStageProps(dom: StageDom) {
+  gsap.set([dom.cinemaEl, dom.warmRegardsEl].filter(Boolean), { clearProps: "zIndex" });
+  gsap.set([dom.bgOne, dom.bgCard, dom.bgTwo, dom.bgThree, dom.bgFour, dom.bgFive].filter(Boolean), {
+    clearProps: "zIndex",
+  });
+  gsap.set(
+    [dom.heroEl, dom.formalCardEl, dom.copyTwo, dom.copyThree, dom.copyFour, dom.copyFive, dom.warmRegardsInner].filter(
+      Boolean,
+    ),
+    { clearProps: "filter", y: 0 },
+  );
+}
+
+function applyStageStepDom(dom: StageDom, stepIdx: number) {
+  clearTempStageProps(dom);
+  const targetLayer = dom.layerMap[stepIdx];
+  [dom.cinemaEl, dom.warmRegardsEl].forEach((layer) => {
+    if (!layer) return;
+    const isCurrent = layer === targetLayer;
+    layer.classList.toggle("is-current", isCurrent);
+    if (!isCurrent) {
+      gsap.set(layer, { autoAlpha: 0, opacity: 0, pointerEvents: "none", scale: 1 });
+    } else {
+      gsap.set(layer, { autoAlpha: 1, opacity: 1, pointerEvents: "auto", scale: 1 });
+    }
+  });
+
+  if (targetLayer === dom.cinemaEl) {
+    [dom.bgOne, dom.bgCard, dom.bgTwo, dom.bgThree, dom.bgFour, dom.bgFive].forEach((bg) => {
+      if (bg) gsap.set(bg, { opacity: 0 });
+    });
+    [dom.copyTwo, dom.copyThree, dom.copyFour, dom.copyFive].forEach((copy) => {
+      if (copy) gsap.set(copy, { opacity: 0, autoAlpha: 0, pointerEvents: "none", y: 0 });
+    });
+    if (dom.heroEl) gsap.set(dom.heroEl, { opacity: 0, pointerEvents: "none", y: 0 });
+    if (dom.formalCardEl) gsap.set(dom.formalCardEl, { opacity: 0, autoAlpha: 0, pointerEvents: "none", y: 0 });
+    if (dom.copyTwo) dom.copyTwo.classList.remove("is-interactive");
+
+    if (stepIdx === 0) {
+      if (dom.bgOne) gsap.set(dom.bgOne, { opacity: 1 });
+      if (dom.heroEl) gsap.set(dom.heroEl, { opacity: 1, pointerEvents: "auto", y: 0 });
+    } else if (stepIdx === 1) {
+      if (dom.bgCard) gsap.set(dom.bgCard, { opacity: 1 });
+      if (dom.formalCardEl) gsap.set(dom.formalCardEl, { opacity: 1, autoAlpha: 1, pointerEvents: "auto", y: 0 });
+    } else if (stepIdx === 2) {
+      if (dom.bgTwo) gsap.set(dom.bgTwo, { opacity: 1 });
+      if (dom.copyTwo) {
+        gsap.set(dom.copyTwo, { opacity: 1, autoAlpha: 1, pointerEvents: "auto", y: 0 });
+        dom.copyTwo.classList.add("is-interactive");
+      }
+    } else if (stepIdx === 3) {
+      if (dom.bgThree) gsap.set(dom.bgThree, { opacity: 1 });
+      if (dom.copyThree) gsap.set(dom.copyThree, { opacity: 1, autoAlpha: 1, pointerEvents: "auto", y: 0 });
+    } else if (stepIdx === 4) {
+      if (dom.bgFour) gsap.set(dom.bgFour, { opacity: 1 });
+      if (dom.copyFour) gsap.set(dom.copyFour, { opacity: 1, autoAlpha: 1, pointerEvents: "auto", y: 0 });
+    } else if (stepIdx === 5) {
+      if (dom.bgFive) gsap.set(dom.bgFive, { opacity: 1 });
+      if (dom.copyFive) gsap.set(dom.copyFive, { opacity: 1, autoAlpha: 1, pointerEvents: "auto", y: 0 });
+    }
+  } else if (targetLayer === dom.warmRegardsEl) {
+    if (dom.warmRegardsInner) gsap.set(dom.warmRegardsInner, { opacity: 1, y: 0 });
+  }
+}
 
 /**
  * Master One-Stroke Chapter Controller.
@@ -30,20 +174,21 @@ type Args = {
 export function useStageTransitions({
   stage,
   enabled,
+  initialStep = 0,
   canNavigate = true,
   settled: _settled = true,
   reducedMotion,
   onSceneChange,
   onStepChange,
 }: Args) {
-  const [currentStep, setCurrentStep] = useState(0);
-  const currentStepRef = useRef(0);
+  const [currentStep, setCurrentStep] = useState(initialStep);
+  const currentStepRef = useRef(initialStep);
   const isTransitioningRef = useRef(false);
   const transitionUnlockTimerRef = useRef<number | null>(null);
   const activeTimelineRef = useRef<gsap.core.Timeline | null>(null);
   const transitionSeqRef = useRef(0);
   const autoTimerRef = useRef<number | null>(null);
-  const hasAutoAdvancedRef = useRef(false);
+  const hasAutoAdvancedRef = useRef(initialStep > 0);
 
   const clearAutoTimer = useCallback(() => {
     if (autoTimerRef.current !== null) {
@@ -85,6 +230,7 @@ export function useStageTransitions({
     const to = targetStep;
     currentStepRef.current = to;
     setCurrentStep(to);
+    saveCurrentStep(to);
     notifyStep?.(to);
 
     // Reset the arriving step's inner reveal animations BEFORE transitioning it into view
@@ -93,56 +239,29 @@ export function useStageTransitions({
 
     activeTimelineRef.current?.kill();
 
-    // DOM layer references
-    const cinemaEl = stageEl.querySelector<HTMLElement>('[data-stage-scene="cinema"]');
-    const warmRegardsEl = stageEl.querySelector<HTMLElement>('[data-stage-scene="warm-regards"]');
-    const warmRegardsInner = warmRegardsEl?.querySelector<HTMLElement>(".warm-regards__inner") ?? null;
-    const washEl = stageEl.querySelector<HTMLElement>(".stage-wash");
-    const washCanvasEl = washEl?.querySelector<HTMLCanvasElement>(".stage-wash__canvas") ?? null;
-    const inkController = getInkWashController(washCanvasEl);
-
-    const heroEl = cinemaEl?.querySelector<HTMLElement>(".scene-hero") ?? null;
-    const bgOne = cinemaEl?.querySelector<HTMLElement>(".scene-bg--one") ?? null;
-    const bgCard = cinemaEl?.querySelector<HTMLElement>(".scene-bg--card") ?? null;
-    const bgTwo = cinemaEl?.querySelector<HTMLElement>(".scene-bg--two") ?? null;
-    const bgThree = cinemaEl?.querySelector<HTMLElement>(".scene-bg--three") ?? null;
-    const bgFour = cinemaEl?.querySelector<HTMLElement>(".scene-bg--four") ?? null;
-    const bgFive = cinemaEl?.querySelector<HTMLElement>(".scene-bg--five") ?? null;
-    const copyTwo = cinemaEl?.querySelector<HTMLElement>(".scene-copy--two") ?? null;
-    const copyThree = cinemaEl?.querySelector<HTMLElement>(".scene-copy--three") ?? null;
-    const copyFour = cinemaEl?.querySelector<HTMLElement>(".scene-copy--four") ?? null;
-    const copyFive = cinemaEl?.querySelector<HTMLElement>(".scene-copy--five") ?? null;
-    const formalCardEl = cinemaEl?.querySelector<HTMLElement>(".scene-formal-card") ?? null;
-
-    const layerMap: Record<number, HTMLElement | null> = {
-      0: cinemaEl,
-      1: cinemaEl,
-      2: cinemaEl,
-      3: cinemaEl,
-      4: cinemaEl,
-      5: cinemaEl,
-      6: warmRegardsEl,
-    };
-
-    const stepBgMap: Record<number, HTMLElement | null> = {
-      0: bgOne,
-      1: bgCard,
-      2: bgTwo,
-      3: bgThree,
-      4: bgFour,
-      5: bgFive,
-      6: warmRegardsEl,
-    };
-
-    const copyMap: Record<number, HTMLElement | null> = {
-      0: heroEl,
-      1: formalCardEl,
-      2: copyTwo,
-      3: copyThree,
-      4: copyFour,
-      5: copyFive,
-      6: warmRegardsInner,
-    };
+    const dom = queryStageDom(stageEl);
+    const {
+      cinemaEl,
+      warmRegardsEl,
+      warmRegardsInner,
+      washEl,
+      inkController,
+      heroEl,
+      bgOne,
+      bgCard,
+      bgTwo,
+      bgThree,
+      bgFour,
+      bgFive,
+      copyTwo,
+      copyThree,
+      copyFour,
+      copyFive,
+      formalCardEl,
+      layerMap,
+      stepBgMap,
+      copyMap,
+    } = dom;
 
     const fromLayer = layerMap[from];
     const toLayer = layerMap[to];
@@ -152,68 +271,7 @@ export function useStageTransitions({
     const toCopy = copyMap[to];
     const isForward = to > from;
 
-    const clearTempProps = () => {
-      gsap.set([cinemaEl, warmRegardsEl].filter(Boolean), { clearProps: "zIndex" });
-      gsap.set([bgOne, bgCard, bgTwo, bgThree, bgFour, bgFive].filter(Boolean), { clearProps: "zIndex" });
-      gsap.set(
-        [heroEl, formalCardEl, copyTwo, copyThree, copyFour, copyFive, warmRegardsInner].filter(Boolean),
-        { clearProps: "filter", y: 0 },
-      );
-    };
-
-    const applyStepDom = (stepIdx: number) => {
-      clearTempProps();
-      const targetLayer = layerMap[stepIdx];
-      [cinemaEl, warmRegardsEl].forEach((layer) => {
-        if (!layer) return;
-        const isCurrent = layer === targetLayer;
-        layer.classList.toggle("is-current", isCurrent);
-        if (!isCurrent) {
-          gsap.set(layer, { autoAlpha: 0, opacity: 0, pointerEvents: "none", scale: 1 });
-        } else {
-          gsap.set(layer, { autoAlpha: 1, opacity: 1, pointerEvents: "auto", scale: 1 });
-        }
-      });
-
-      if (targetLayer === cinemaEl) {
-        const allBgs = [bgOne, bgCard, bgTwo, bgThree, bgFour, bgFive];
-        const allCopies = [copyTwo, copyThree, copyFour, copyFive];
-        allBgs.forEach((bg) => {
-          if (bg) gsap.set(bg, { opacity: 0 });
-        });
-        allCopies.forEach((copy) => {
-          if (copy) gsap.set(copy, { opacity: 0, autoAlpha: 0, pointerEvents: "none", y: 0 });
-        });
-        if (heroEl) gsap.set(heroEl, { opacity: 0, pointerEvents: "none", y: 0 });
-        if (formalCardEl) gsap.set(formalCardEl, { opacity: 0, autoAlpha: 0, pointerEvents: "none", y: 0 });
-        if (copyTwo) copyTwo.classList.remove("is-interactive");
-
-        if (stepIdx === 0) {
-          if (bgOne) gsap.set(bgOne, { opacity: 1 });
-          if (heroEl) gsap.set(heroEl, { opacity: 1, pointerEvents: "auto", y: 0 });
-        } else if (stepIdx === 1) {
-          if (bgCard) gsap.set(bgCard, { opacity: 1 });
-          if (formalCardEl) gsap.set(formalCardEl, { opacity: 1, autoAlpha: 1, pointerEvents: "auto", y: 0 });
-        } else if (stepIdx === 2) {
-          if (bgTwo) gsap.set(bgTwo, { opacity: 1 });
-          if (copyTwo) {
-            gsap.set(copyTwo, { opacity: 1, autoAlpha: 1, pointerEvents: "auto", y: 0 });
-            copyTwo.classList.add("is-interactive");
-          }
-        } else if (stepIdx === 3) {
-          if (bgThree) gsap.set(bgThree, { opacity: 1 });
-          if (copyThree) gsap.set(copyThree, { opacity: 1, autoAlpha: 1, pointerEvents: "auto", y: 0 });
-        } else if (stepIdx === 4) {
-          if (bgFour) gsap.set(bgFour, { opacity: 1 });
-          if (copyFour) gsap.set(copyFour, { opacity: 1, autoAlpha: 1, pointerEvents: "auto", y: 0 });
-        } else if (stepIdx === 5) {
-          if (bgFive) gsap.set(bgFive, { opacity: 1 });
-          if (copyFive) gsap.set(copyFive, { opacity: 1, autoAlpha: 1, pointerEvents: "auto", y: 0 });
-        }
-      } else if (targetLayer === warmRegardsEl) {
-        if (warmRegardsInner) gsap.set(warmRegardsInner, { opacity: 1, y: 0 });
-      }
-    };
+    const applyStepDom = (stepIdx: number) => applyStageStepDom(dom, stepIdx);
 
     const resetWash = () => {
       inkController?.clear();
@@ -285,7 +343,7 @@ export function useStageTransitions({
         warmRegardsInner,
       ].filter(Boolean),
     );
-    clearTempProps();
+    clearTempStageProps(dom);
 
     // Prime DOM stack cleanly without flashing: keep outgoing page solid at base, float incoming page on top at opacity 0
     if (fromLayer === toLayer && fromLayer === cinemaEl) {
@@ -414,42 +472,26 @@ export function useStageTransitions({
     }
   }, [goToStep]);
 
+  // Apply restored step before first browser paint so Hero/Ganeshji never flashes momentarily
+  useLayoutEffect(() => {
+    const stageEl = stage.current;
+    if (!enabled || !stageEl || initialStep === 0) return;
+    applyStageStepDom(queryStageDom(stageEl), initialStep);
+  }, [enabled, initialStep, stage]);
+
   // Set initial state and attach listeners
   useEffect(() => {
     const stageEl = stage.current;
     if (!enabled || !stageEl) return;
 
-    // Initialize layers: Step 0 (Hero: Vaibhav & Sanskruti) is active, all others hidden
-    const cinemaEl = stageEl.querySelector<HTMLElement>('[data-stage-scene="cinema"]');
-    const warmRegardsEl = stageEl.querySelector<HTMLElement>('[data-stage-scene="warm-regards"]');
-
-    const nonCinema = [warmRegardsEl];
-    nonCinema.forEach((layer) => {
-      if (layer) gsap.set(layer, { autoAlpha: 0, opacity: 0, pointerEvents: "none" });
-    });
-
-    if (cinemaEl) {
-      gsap.set(cinemaEl, { autoAlpha: 1, opacity: 1, pointerEvents: "auto" });
-      cinemaEl.classList.add("is-current");
-
-      const heroEl = cinemaEl.querySelector<HTMLElement>(".scene-hero");
-      const bgCard = cinemaEl.querySelector<HTMLElement>(".scene-bg--card");
-      const bgTwo = cinemaEl.querySelector<HTMLElement>(".scene-bg--two");
-      const bgThree = cinemaEl.querySelector<HTMLElement>(".scene-bg--three");
-      const copyTwo = cinemaEl.querySelector<HTMLElement>(".scene-copy--two");
-      const copyThree = cinemaEl.querySelector<HTMLElement>(".scene-copy--three");
-      const formalCardEl = cinemaEl.querySelector<HTMLElement>(".scene-formal-card");
-
-      if (heroEl) gsap.set(heroEl, { opacity: 1, pointerEvents: "auto" });
-      if (bgCard) gsap.set(bgCard, { opacity: 0 });
-      if (formalCardEl) gsap.set(formalCardEl, { opacity: 0, autoAlpha: 0, pointerEvents: "none" });
-      if (bgTwo) gsap.set(bgTwo, { opacity: 0 });
-      if (copyTwo) gsap.set(copyTwo, { opacity: 0, pointerEvents: "none" });
-      if (bgThree) gsap.set(bgThree, { opacity: 0 });
-      if (copyThree) gsap.set(copyThree, { opacity: 0, autoAlpha: 0, pointerEvents: "none" });
+    applyStageStepDom(queryStageDom(stageEl), initialStep);
+    saveCurrentStep(initialStep);
+    if (initialStep > 0) {
+      propsRef.current.onSceneChange?.(STAGE_STEPS[initialStep].sceneId);
+      propsRef.current.onStepChange?.(initialStep);
     }
 
-    void arriveAt("hero");
+    void arriveAt(STAGE_STEPS[initialStep].id);
 
     // Gesture detection: One-Stroke touch with instant touchmove trigger
     let touchStartY = 0;
@@ -608,7 +650,7 @@ export function useStageTransitions({
       window.removeEventListener("keydown", onKeyDown);
       if (cue) cue.removeEventListener("click", onCueClick);
     };
-  }, [clearAutoTimer, enabled, nextStep, prevStep, stage]);
+  }, [clearAutoTimer, enabled, initialStep, nextStep, prevStep, stage]);
 
   return {
     currentStep,
