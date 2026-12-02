@@ -203,12 +203,14 @@ export function useSceneScroll({
       const personEls = formalCard?.querySelectorAll<HTMLElement>(".scene-formal-card__person");
       const groomName = personEls?.[0]?.querySelector<HTMLElement>(".scene-formal-card__name");
       const groomParents = personEls?.[0]?.querySelector<HTMLElement>(".scene-formal-card__parents");
+      const coupleAmp = formalCard?.querySelector<HTMLElement>(".scene-formal-card__amp");
       const brideName = personEls?.[1]?.querySelector<HTMLElement>(".scene-formal-card__name");
       const brideParents = personEls?.[1]?.querySelector<HTMLElement>(".scene-formal-card__parents");
 
       if (blessingEl) gsap.set(blessingEl, { opacity: 0, y: 14 });
       if (groomName) gsap.set(groomName, { opacity: 0, y: 16, scale: 0.96 });
       if (groomParents) gsap.set(groomParents, { opacity: 0, y: 10 });
+      if (coupleAmp) gsap.set(coupleAmp, { opacity: 0, y: 10, scale: 0.85 });
       if (brideName) gsap.set(brideName, { opacity: 0, y: 16, scale: 0.96 });
       if (brideParents) gsap.set(brideParents, { opacity: 0, y: 10 });
 
@@ -243,12 +245,20 @@ export function useSceneScroll({
             "-=0.35",
           );
         }
+        if (coupleAmp) {
+          invitationReveal.fromTo(
+            coupleAmp,
+            { opacity: 0, y: 10, scale: 0.85, filter: "blur(10px)" },
+            { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.55, ease: "back.out(1.6)" },
+            "-=0.1",
+          );
+        }
         if (brideName) {
           invitationReveal.fromTo(
             brideName,
             { opacity: 0, y: 16, scale: 0.96, filter: "blur(14px)" },
             { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.75, ease: "power2.out" },
-            "+=0.2",
+            "-=0.25",
           );
         }
         if (brideParents) {
@@ -260,12 +270,12 @@ export function useSceneScroll({
           );
         }
         invitationReveal.set(
-          [blessingEl, groomName, groomParents, brideName, brideParents].filter(Boolean),
+          [blessingEl, groomName, groomParents, coupleAmp, brideName, brideParents].filter(Boolean),
           { clearProps: "transform,filter" },
         );
       } else {
         invitationReveal.to(
-          [blessingEl, groomName, groomParents, brideName, brideParents].filter(Boolean),
+          [blessingEl, groomName, groomParents, coupleAmp, brideName, brideParents].filter(Boolean),
           { opacity: 1, duration: 0.4 },
         );
       }

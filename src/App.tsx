@@ -10,10 +10,11 @@ export default function App() {
   const reducedMotion = usePrefersReducedMotion();
   const stageRef = useRef<HTMLDivElement>(null);
   const songRef = useRef<HTMLAudioElement>(null);
-  const [muted, setMuted] = useState(true);
+  const [muted, setMuted] = useState(false);
   const [activeStep, setActiveStep] = useState(0);
   const [heroTextRevealed, setHeroTextRevealed] = useState(false);
   const userMutedRef = useRef(false);
+  const seekListenerAttachedRef = useRef(false);
   const handleHeroReveal = useCallback(() => setHeroTextRevealed(true), []);
 
   useEffect(() => {
@@ -21,43 +22,69 @@ export default function App() {
     gsap.ticker.lagSmoothing(0);
   }, []);
 
-  const seekToStart = () => {
+  const seekToStart = useCallback(() => {
     const audio = songRef.current;
     if (!audio) return;
     const startAt = invitation.song.startSeconds;
-    if (audio.currentTime < 1) {
-      if (audio.readyState >= HTMLMediaElement.HAVE_METADATA) {
-        audio.currentTime = startAt;
-      } else {
-        const onMetadata = () => {
-          if (audio.currentTime < 1) {
-            audio.currentTime = startAt;
-          }
-        };
-        audio.addEventListener("loadedmetadata", onMetadata, { once: true });
-        audio.addEventListener("canplay", onMetadata, { once: true });
-      }
+    if (audio.currentTime >= 1) return;
+
+    if (audio.readyState >= HTMLMediaElement.HAVE_METADATA) {
+      audio.currentTime = startAt;
+      seekListenerAttachedRef.current = false;
+    } else if (!seekListenerAttachedRef.current) {
+      seekListenerAttachedRef.current = true;
+      const onMetadata = () => {
+        seekListenerAttachedRef.current = false;
+        if (audio.currentTime < 1) {
+          audio.currentTime = startAt;
+        }
+      };
+      audio.addEventListener("loadedmetadata", onMetadata, { once: true });
     }
-  };
+  }, []);
 
-  const playWithSound = () => {
-    const audio = songRef.current;
-    if (!audio) return;
+  const playWithSound = useCallback(
+    (onUnlocked?: () => void) => {
+      const audio = songRef.current;
+      if (!audio || userMutedRef.current) return;
 
-    audio.muted = false;
-    seekToStart();
+      const attempt = (allowRetry: boolean) => {
+        if (userMutedRef.current) return;
+        audio.muted = false;
+        seekToStart();
 
-    audio
-      .play()
-      .then(() => {
-        setMuted(false);
-      })
-      .catch(() => {
-        // Autoplay blocked by browser policy until interaction
-        audio.muted = true;
-        setMuted(true);
-      });
-  };
+        audio
+          .play()
+          .then(() => {
+            setMuted(false);
+            onUnlocked?.();
+          })
+          .catch((err: unknown) => {
+            if (userMutedRef.current || !audio.paused) return;
+            const name = err instanceof Error ? err.name : "";
+            if (name === "NotAllowedError") {
+              // Browser policy blocked unmuted autoplay until a user gesture; stay ready to unlock immediately on first interaction
+              setMuted(true);
+              return;
+            }
+            if (allowRetry) {
+              audio.addEventListener(
+                "canplay",
+                () => {
+                  if (!userMutedRef.current && audio.paused) {
+                    attempt(false);
+                  }
+                },
+                { once: true },
+              );
+            }
+          });
+      };
+
+      attempt(true);
+    },
+    [seekToStart],
+  );
 
   const toggleMute = () => {
     const audio = songRef.current;
@@ -80,7 +107,6 @@ export default function App() {
           setMuted(false);
         })
         .catch(() => {
-          audio.muted = true;
           setMuted(true);
         });
     }
@@ -91,14 +117,18 @@ export default function App() {
     const audio = songRef.current;
     if (!audio) return;
 
-    const onPlay = () => setMuted(false);
+    const onPlay = () => setMuted(audio.muted);
     const onPause = () => {
       if (userMutedRef.current || audio.paused) {
         setMuted(true);
       }
     };
     const onVolumeChange = () => {
-      setMuted(audio.muted || audio.paused);
+      if (audio.muted) {
+        setMuted(true);
+      } else if (!audio.paused) {
+        setMuted(false);
+      }
     };
 
     audio.addEventListener("play", onPlay);
@@ -125,46 +155,44 @@ export default function App() {
     }
   };
 
-  // Autoplay attempt + seamless first-user-gesture fallback
+  // Unmuted autoplay on load + unlock on first valid user interaction if browser policy blocks initial autoplay
   useEffect(() => {
     const audio = songRef.current;
     if (!audio) return;
 
-    // Try autoplaying with sound on load
-    playWithSound();
+    const gestureEvents = ["pointerdown", "pointerup", "touchstart", "touchend", "click", "keydown"];
+    const cleanup = () => {
+      gestureEvents.forEach((ev) => {
+        window.removeEventListener(ev, unlockOnGesture, true);
+      });
+    };
 
-    // Unlock on the first user interaction if browser blocked autoplay
     const unlockOnGesture = (e: Event) => {
-      // If the interaction happened on the sound toggle itself, toggleMute handles it
-      const target = e.target as HTMLElement | null;
-      if (target?.closest(".sound-toggle")) {
+      if (userMutedRef.current || (!audio.paused && !audio.muted)) {
         cleanup();
         return;
       }
 
-      if (!userMutedRef.current && (audio.paused || audio.muted)) {
-        playWithSound();
+      // Let toggleMute handle clicks directly on the speaker control
+      const target = e.target as HTMLElement | null;
+      if (target?.closest(".sound-toggle")) {
+        return;
       }
-      cleanup();
+
+      playWithSound(cleanup);
     };
 
-    const gestureEvents = ["click", "pointerdown", "touchstart", "touchend", "keydown", "wheel"];
-    const cleanup = () => {
-      gestureEvents.forEach((ev) => {
-        window.removeEventListener(ev, unlockOnGesture);
-        document.removeEventListener(ev, unlockOnGesture);
-      });
-    };
+    // Try autoplaying with sound immediately on load
+    playWithSound(cleanup);
 
     gestureEvents.forEach((ev) => {
-      window.addEventListener(ev, unlockOnGesture, { passive: true });
-      document.addEventListener(ev, unlockOnGesture, { passive: true });
+      window.addEventListener(ev, unlockOnGesture, { capture: true, passive: true });
     });
 
     return () => {
       cleanup();
     };
-  }, []);
+  }, [playWithSound]);
 
   useLayoutEffect(() => {
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";

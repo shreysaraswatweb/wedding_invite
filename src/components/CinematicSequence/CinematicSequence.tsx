@@ -296,6 +296,8 @@ export function CinematicSequence({
                 </p>
               </div>
 
+              <span className="scene-formal-card__amp">&amp;</span>
+
               <div className="scene-formal-card__person">
                 <h2 className="scene-formal-card__name">{coupleDetails.bride.name}</h2>
                 <p className="scene-formal-card__parents">
