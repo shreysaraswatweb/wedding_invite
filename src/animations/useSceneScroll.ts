@@ -60,19 +60,18 @@ export function useSceneScroll({
       if (!hero || !bgOne || !bgTwo || !copyTwo) return;
 
       const logo = hero.querySelector<HTMLElement>(".scene-logo");
-      const nameFirst = hero.querySelector<HTMLElement>(".scene-hero__name--first, .scene-hero__art--lakshay, .scene-names__name--first");
-      const ampWrap = hero.querySelector<HTMLElement>(".scene-hero__amp, .scene-hero__art--amp, .scene-names__amp-wrap");
-      const nameSecond = hero.querySelector<HTMLElement>(".scene-hero__name--second, .scene-hero__art--prerna, .scene-names__name--second");
-      const marriedText = hero.querySelector<HTMLElement>(".scene-hero__married, .scene-hero__art--married");
-      const heroDivider = hero.querySelector<HTMLElement>(".scene-hero__divider, .scene-hero__art--divider");
+      const nameFirst = hero.querySelector<HTMLElement>(".scene-hero__name--first");
+      const ampWrap = hero.querySelector<HTMLElement>(".scene-hero__amp");
+      const nameSecond = hero.querySelector<HTMLElement>(".scene-hero__name--second");
+      const marriedText = hero.querySelector<HTMLElement>(".scene-hero__married");
 
       const haldiEl = root.current!.querySelector<HTMLElement>(".scene-haldi");
-      const haldiTitle = haldiEl?.querySelector<HTMLElement>(".scene-haldi__title, .scene-haldi__art--title");
-      const haldiDate = haldiEl?.querySelector<HTMLElement>(".scene-haldi__date, .scene-haldi__art--date");
-      const haldiDivider = haldiEl?.querySelector<HTMLElement>(".scene-haldi__divider, .scene-haldi__art--divider");
-      const haldiDay = haldiEl?.querySelector<HTMLElement>(".scene-haldi__day, .scene-haldi__art--day");
-      const haldiVenue = haldiEl?.querySelector<HTMLElement>(".scene-haldi__venue, .scene-haldi__art--venue");
-      const haldiTime = haldiEl?.querySelector<HTMLElement>(".scene-haldi__time, .scene-haldi__art--time");
+      const haldiTitle = haldiEl?.querySelector<HTMLElement>(".scene-haldi__title");
+      const haldiDate = haldiEl?.querySelector<HTMLElement>(".scene-haldi__date");
+      const haldiDivider = haldiEl?.querySelector<HTMLElement>(".scene-haldi__divider");
+      const haldiDay = haldiEl?.querySelector<HTMLElement>(".scene-haldi__day");
+      const haldiVenue = haldiEl?.querySelector<HTMLElement>(".scene-haldi__venue");
+      const haldiTime = haldiEl?.querySelector<HTMLElement>(".scene-haldi__time");
       const haldiDirections = haldiEl?.querySelector<HTMLElement>(".scene-haldi__directions");
 
       const weddingEl = copyFour?.querySelector<HTMLElement>(".scene-wedding");
@@ -113,7 +112,6 @@ export function useSceneScroll({
       if (ampWrap) gsap.set(ampWrap, { opacity: 0, y: 10, scale: 0.8 });
       if (nameSecond) gsap.set(nameSecond, { opacity: 0, y: 14, scale: 0.96 });
       if (marriedText) gsap.set(marriedText, { opacity: 0, y: 12 });
-      if (heroDivider) gsap.set(heroDivider, { opacity: 0, scaleX: 0 });
 
       if (haldiTitle) gsap.set(haldiTitle, { opacity: 0, y: 16, scale: 0.94 });
       if (haldiDate) gsap.set(haldiDate, { opacity: 0, y: 12 });
@@ -190,22 +188,14 @@ export function useSceneScroll({
             "+=0.3",
           );
         }
-        if (heroDivider) {
-          namesReveal.fromTo(
-            heroDivider,
-            { opacity: 0, scaleX: 0 },
-            { opacity: 1, scaleX: 1, duration: 0.7, ease: "power2.inOut" },
-            "-=0.4",
-          );
-        }
-        namesReveal.set([logo, nameFirst, ampWrap, nameSecond, marriedText, heroDivider].filter(Boolean), {
+        namesReveal.set([logo, nameFirst, ampWrap, nameSecond, marriedText].filter(Boolean), {
           clearProps: "transform,filter",
         });
       } else {
         namesReveal
           .to(logo, { opacity: 1, duration: 0.4 })
           .to([nameFirst, ampWrap, nameSecond].filter(Boolean), { opacity: 1, duration: 0.4 }, "+=0.2")
-          .to([marriedText, heroDivider].filter(Boolean), { opacity: 1, duration: 0.4 }, "+=0.2");
+          .to([marriedText].filter(Boolean), { opacity: 1, duration: 0.4 }, "+=0.2");
       }
 
       // --- Page 2: Formal Invitation Reveal (Vaibhav & Sanskruti) ---

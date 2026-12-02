@@ -11,11 +11,12 @@ type StageProps = {
   reducedMotion: boolean;
   showControls?: boolean;
   onSceneChange?: (sceneId: string) => void;
+  onStepChange?: (stepIndex: number) => void;
   children: ReactNode;
 };
 
 /**
- * Fixed 100dvh full-bleed stage with 120fps one-stroke transitions.
+ * Fixed 100dvh full-bleed stage with smooth one-stroke transitions.
  * Features subtle, elegant gilded pagination dots on the right edge.
  */
 export function Stage({
@@ -25,6 +26,7 @@ export function Stage({
   reducedMotion,
   showControls = true,
   onSceneChange,
+  onStepChange,
   children,
 }: StageProps) {
   const [activeStep, setActiveStep] = useState(0);
@@ -37,7 +39,10 @@ export function Stage({
     settled,
     reducedMotion,
     onSceneChange,
-    onStepChange: setActiveStep,
+    onStepChange: (stepIdx) => {
+      setActiveStep(stepIdx);
+      onStepChange?.(stepIdx);
+    },
   });
 
   return (

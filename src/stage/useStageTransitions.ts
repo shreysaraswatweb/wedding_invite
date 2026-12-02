@@ -75,11 +75,11 @@ export function useStageTransitions({
     if (transitionUnlockTimerRef.current !== null) {
       window.clearTimeout(transitionUnlockTimerRef.current);
     }
-    // Unlock after the white hold swaps the layer so deliberate subsequent navigation works smoothly
+    // Unlock once cross-dissolve nears completion so deliberate navigation works smoothly without harsh cuts
     transitionUnlockTimerRef.current = window.setTimeout(() => {
       isTransitioningRef.current = false;
       transitionUnlockTimerRef.current = null;
-    }, isReduced ? 250 : 620);
+    }, isReduced ? 250 : 950);
 
     const from = currentStepRef.current;
     const to = targetStep;
@@ -91,14 +91,13 @@ export function useStageTransitions({
     // so previous content never flashes for a split second before replaying.
     beforeArrive(STAGE_STEPS[to].id);
 
-    const wasTransitionActive = Boolean(activeTimelineRef.current?.isActive());
     activeTimelineRef.current?.kill();
 
     // DOM layer references
     const cinemaEl = stageEl.querySelector<HTMLElement>('[data-stage-scene="cinema"]');
     const warmRegardsEl = stageEl.querySelector<HTMLElement>('[data-stage-scene="warm-regards"]');
+    const warmRegardsInner = warmRegardsEl?.querySelector<HTMLElement>(".warm-regards__inner") ?? null;
     const washEl = stageEl.querySelector<HTMLElement>(".stage-wash");
-    const washWhiteEl = washEl?.querySelector<HTMLElement>(".stage-wash__white") ?? null;
     const washCanvasEl = washEl?.querySelector<HTMLCanvasElement>(".stage-wash__canvas") ?? null;
     const inkController = getInkWashController(washCanvasEl);
 
@@ -135,13 +134,35 @@ export function useStageTransitions({
       6: warmRegardsEl,
     };
 
+    const copyMap: Record<number, HTMLElement | null> = {
+      0: heroEl,
+      1: formalCardEl,
+      2: copyTwo,
+      3: copyThree,
+      4: copyFour,
+      5: copyFive,
+      6: warmRegardsInner,
+    };
+
     const fromLayer = layerMap[from];
     const toLayer = layerMap[to];
     const fromBg = stepBgMap[from];
     const toBg = stepBgMap[to];
+    const fromCopy = copyMap[from];
+    const toCopy = copyMap[to];
     const isForward = to > from;
 
+    const clearTempProps = () => {
+      gsap.set([cinemaEl, warmRegardsEl].filter(Boolean), { clearProps: "zIndex" });
+      gsap.set([bgOne, bgCard, bgTwo, bgThree, bgFour, bgFive].filter(Boolean), { clearProps: "zIndex" });
+      gsap.set(
+        [heroEl, formalCardEl, copyTwo, copyThree, copyFour, copyFive, warmRegardsInner].filter(Boolean),
+        { clearProps: "filter", y: 0 },
+      );
+    };
+
     const applyStepDom = (stepIdx: number) => {
+      clearTempProps();
       const targetLayer = layerMap[stepIdx];
       [cinemaEl, warmRegardsEl].forEach((layer) => {
         if (!layer) return;
@@ -190,8 +211,7 @@ export function useStageTransitions({
           if (copyFive) gsap.set(copyFive, { opacity: 1, autoAlpha: 1, pointerEvents: "auto", y: 0 });
         }
       } else if (targetLayer === warmRegardsEl) {
-        const inner = warmRegardsEl?.querySelector<HTMLElement>(".warm-regards__inner");
-        if (inner) gsap.set(inner, { opacity: 1, y: 0 });
+        if (warmRegardsInner) gsap.set(warmRegardsInner, { opacity: 1, y: 0 });
       }
     };
 
@@ -199,7 +219,6 @@ export function useStageTransitions({
       inkController?.clear();
       if (!washEl) return;
       gsap.set(washEl, { autoAlpha: 0, opacity: 0 });
-      if (washWhiteEl) gsap.set(washWhiteEl, { opacity: 0 });
     };
 
     let arrivalFired = false;
@@ -214,7 +233,7 @@ export function useStageTransitions({
       void arriveAt(targetStepObj.id);
     };
 
-    if (isReduced || !washEl || !washWhiteEl || !inkController) {
+    if (isReduced || !washEl || !inkController) {
       resetWash();
       const tl = gsap.timeline({
         onComplete: () => {
@@ -236,27 +255,27 @@ export function useStageTransitions({
       return;
     }
 
-    // Organic expanding watercolor ink-blot reveal transition:
-    // Every scroll advances the pattern sequence & randomizes seed/harmonics so each scroll
-    // renders a fresh, non-repetitive muted grey-blue watercolor pattern (~78% translucent).
+    // Zero-flash smooth ink-cloud dissolve:
+    // Directly cross-dissolves old page -> new page with full backing coverage at all times
+    // (no blank white sheet flash, no dark background gap), softly wrapped in expanding
+    // pure-white watercolor ink clouds (`0 -> ~0.44 -> 0`) with a unique pattern every scroll.
     transitionSeqRef.current += 1;
     const seq = transitionSeqRef.current;
     const patternMode = (seq - 1) % 7;
     const transitionSeed = ((Date.now() & 0xfffff) + seq * 7919 + to * 997 + from * 131 + 42) | 1;
     const washProxy = { m: 0 };
 
-    const warmRegardsInner = warmRegardsEl?.querySelector<HTMLElement>(".warm-regards__inner") ?? null;
     gsap.killTweensOf(
       [
         washEl,
-        washWhiteEl,
+        cinemaEl,
+        warmRegardsEl,
         bgOne,
         bgCard,
         bgTwo,
         bgThree,
         bgFour,
         bgFive,
-        warmRegardsEl,
         heroEl,
         formalCardEl,
         copyTwo,
@@ -266,10 +285,61 @@ export function useStageTransitions({
         warmRegardsInner,
       ].filter(Boolean),
     );
-    if (!wasTransitionActive) {
-      inkController.clear();
-      gsap.set(washWhiteEl, { opacity: 0 });
+    clearTempProps();
+
+    // Prime DOM stack cleanly without flashing: keep outgoing page solid at base, float incoming page on top at opacity 0
+    if (fromLayer === toLayer && fromLayer === cinemaEl) {
+      if (warmRegardsEl) {
+        gsap.set(warmRegardsEl, { autoAlpha: 0, opacity: 0, pointerEvents: "none" });
+      }
+      if (cinemaEl) {
+        cinemaEl.classList.add("is-current");
+        gsap.set(cinemaEl, { autoAlpha: 1, opacity: 1, pointerEvents: "auto" });
+      }
+      const allBgs = [bgOne, bgCard, bgTwo, bgThree, bgFour, bgFive];
+      allBgs.forEach((bg) => {
+        if (bg && bg !== fromBg && bg !== toBg) gsap.set(bg, { opacity: 0 });
+      });
+      [heroEl, formalCardEl, copyTwo, copyThree, copyFour, copyFive].forEach((c) => {
+        if (c && c !== fromCopy) {
+          gsap.set(c, { opacity: 0, autoAlpha: 0, pointerEvents: "none", y: 0 });
+        }
+      });
+      if (copyTwo && from !== 2) copyTwo.classList.remove("is-interactive");
+      if (fromBg) gsap.set(fromBg, { opacity: 1, zIndex: 1 });
+      if (toBg) gsap.set(toBg, { opacity: 0, zIndex: 5 });
+      if (fromCopy) gsap.set(fromCopy, { opacity: 1, autoAlpha: 1, pointerEvents: "none", y: 0 });
+      if (toCopy) gsap.set(toCopy, { opacity: 0, autoAlpha: 0, pointerEvents: "none", y: 0 });
+    } else {
+      // Cross-section transition (e.g. Cinema <-> WarmRegards): overlay toLayer at opacity 0 over solid fromLayer
+      [cinemaEl, warmRegardsEl].forEach((layer) => {
+        if (!layer) return;
+        layer.classList.toggle("is-current", layer === toLayer);
+      });
+      if (fromLayer === cinemaEl) {
+        [bgOne, bgCard, bgTwo, bgThree, bgFour, bgFive].forEach((bg) => {
+          if (bg) gsap.set(bg, { opacity: bg === fromBg ? 1 : 0 });
+        });
+        [heroEl, formalCardEl, copyTwo, copyThree, copyFour, copyFive].forEach((c) => {
+          if (c) gsap.set(c, { opacity: c === fromCopy ? 1 : 0, autoAlpha: c === fromCopy ? 1 : 0, pointerEvents: "none" });
+        });
+      }
+      if (toLayer === cinemaEl) {
+        [bgOne, bgCard, bgTwo, bgThree, bgFour, bgFive].forEach((bg) => {
+          if (bg) gsap.set(bg, { opacity: bg === toBg ? 1 : 0 });
+        });
+        [heroEl, formalCardEl, copyTwo, copyThree, copyFour, copyFive].forEach((c) => {
+          if (c) gsap.set(c, { opacity: 0, autoAlpha: 0, pointerEvents: "none" });
+        });
+      } else if (toLayer === warmRegardsEl && warmRegardsInner) {
+        gsap.set(warmRegardsInner, { opacity: 1, y: 0 });
+      }
+      if (fromLayer) gsap.set(fromLayer, { autoAlpha: 1, opacity: 1, zIndex: 1, pointerEvents: "none" });
+      if (toLayer) gsap.set(toLayer, { autoAlpha: 1, opacity: 0, zIndex: 2, pointerEvents: "auto" });
     }
+
+    inkController.prepare(transitionSeed, patternMode, to);
+    inkController.render(0);
     gsap.set(washEl, { autoAlpha: 1, opacity: 1 });
 
     const tl = gsap.timeline({
@@ -282,60 +352,47 @@ export function useStageTransitions({
     });
     activeTimelineRef.current = tl;
 
-    // 1. Outgoing scene softens & fades under a muted misty paper veil (0.72 opacity, zero harsh glare)
-    const departingCopyMap: Record<number, HTMLElement | null> = {
-      0: heroEl,
-      1: formalCardEl,
-      2: copyTwo,
-      3: copyThree,
-      4: copyFour,
-      5: copyFive,
-      6: warmRegardsEl?.querySelector<HTMLElement>(".warm-regards__inner") ?? null,
-    };
-    const departingEl = departingCopyMap[from];
-    if (departingEl) {
-      tl.to(departingEl, { opacity: 0, y: isForward ? -10 : 10, duration: 0.48, ease: "power2.in" }, 0);
-    }
-    if (fromBg) {
-      tl.to(fromBg, { opacity: 0, duration: 0.48, ease: "power2.in" }, 0);
-    }
-    tl.to(washWhiteEl, { opacity: 0.72, duration: 0.5, ease: "power2.in" }, 0);
-
-    // 2. Behind the dimmed misty veil, swap layers cleanly and prime canvas paper base
-    tl.call(() => {
-      if (from !== to) {
-        beforeArrive(STAGE_STEPS[from].id);
-      }
-      applyStepDom(to);
-      if (departingEl) {
-        gsap.set(departingEl, { y: 0 });
-      }
-      if (toBg) {
-        gsap.set(toBg, { opacity: 0 });
-      }
-      inkController.prepare(transitionSeed, patternMode);
-      inkController.render(0);
-    }, undefined, 0.52);
-
-    if (toBg) {
-      tl.to(toBg, { opacity: 1, duration: 0.46, ease: "power2.out" }, 0.52);
+    // 1. Outgoing text gently dissolves away over 0.7s
+    if (fromCopy) {
+      tl.to(
+        fromCopy,
+        {
+          opacity: 0,
+          filter: "blur(8px)",
+          y: isForward ? -10 : 10,
+          duration: 0.7,
+          ease: "sine.inOut",
+        },
+        0,
+      );
     }
 
-    // 3. Hand over seamlessly at identical 0.72 opacity to canvas paper + expanding ink blots
-    tl.set(washWhiteEl, { opacity: 0 }, 0.6);
+    // 2. Incoming backdrop cross-dissolves silently & smoothly over 1.45s (zero dark or white flash)
+    const revealTarget = fromLayer === toLayer ? toBg : toLayer;
+    if (revealTarget) {
+      tl.to(revealTarget, { opacity: 1, duration: 1.45, ease: "sine.inOut" }, 0.12);
+    }
+
+    // 3. Destination-tinted watercolor ink blots bloom slowly (`0 -> ~0.68 -> 0`) across 2.45s
     tl.to(
       washProxy,
       {
         m: 1,
-        duration: 1.7,
-        ease: "power1.out",
+        duration: 2.45,
+        ease: "sine.inOut",
         onUpdate: () => inkController.render(washProxy.m),
       },
-      0.6,
+      0,
     );
 
-    // 4. Text starts softly focusing in (`blur(14px) -> 0`) once ink has bloomed past center
-    tl.call(fireArrival, undefined, 1.55);
+    // 4. Reveal incoming copy wrapper & trigger line-by-line blur-in once transition passes midpoint
+    tl.call(() => {
+      if (toCopy) {
+        gsap.set(toCopy, { autoAlpha: 1, opacity: 1, pointerEvents: "auto", y: 0, clearProps: "filter" });
+        if (to === 2) toCopy.classList.add("is-interactive");
+      }
+      fireArrival();
+    }, undefined, 1.15);
 
     haptic(8);
   }, [clearAutoTimer]);
@@ -404,7 +461,7 @@ export function useStageTransitions({
       hasAutoAdvancedRef.current = true;
       if (e.touches.length !== 1) return;
       const target = e.target as HTMLElement | null;
-      if (target?.closest(".scratch, canvas, [data-lenis-prevent], .scene-two__scratch")) {
+      if (target?.closest(".scratch, canvas, .scene-two__scratch")) {
         return;
       }
       isTrackingTouch = true;
@@ -422,7 +479,7 @@ export function useStageTransitions({
       }
       if (!isTrackingTouch) return;
       const target = e.target as HTMLElement | null;
-      if (target?.closest(".scratch, canvas, [data-lenis-prevent], .scene-two__scratch")) {
+      if (target?.closest(".scratch, canvas, .scene-two__scratch")) {
         return;
       }
       if (e.cancelable) {
@@ -482,7 +539,7 @@ export function useStageTransitions({
       clearAutoTimer();
       hasAutoAdvancedRef.current = true;
       const target = e.target as HTMLElement | null;
-      if (target?.closest(".scratch, canvas, [data-lenis-prevent], .scene-two__scratch")) {
+      if (target?.closest(".scratch, canvas, .scene-two__scratch")) {
         return;
       }
       e.preventDefault();

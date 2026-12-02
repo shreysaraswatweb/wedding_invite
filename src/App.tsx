@@ -1,50 +1,24 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import gsap from "gsap";
 import { CinematicSequence } from "./components/CinematicSequence/CinematicSequence";
 import { Stage } from "./components/Stage/Stage";
-import { Programmes } from "./components/Programmes/Programmes";
 import { WarmRegards } from "./components/WarmRegards/WarmRegards";
 import { invitation } from "./config/invitation";
 import { usePrefersReducedMotion } from "./hooks/usePrefersReducedMotion";
-import {
-  destroySmoothScroll,
-  getLenis,
-  initSmoothScroll,
-  smoothScrollTo,
-} from "./utils/smoothScroll";
-
-/** The invitation always opens on the first cinematic section, not a restored scroll. */
-function pinToFirstScene() {
-  smoothScrollTo(0, { immediate: true });
-}
 
 export default function App() {
   const reducedMotion = usePrefersReducedMotion();
   const stageRef = useRef<HTMLDivElement>(null);
   const songRef = useRef<HTMLAudioElement>(null);
   const [muted, setMuted] = useState(true);
+  const [activeStep, setActiveStep] = useState(0);
   const [heroTextRevealed, setHeroTextRevealed] = useState(false);
   const userMutedRef = useRef(false);
   const handleHeroReveal = useCallback(() => setHeroTextRevealed(true), []);
 
-  // Initialize Lenis inertial smooth scrolling
   useEffect(() => {
-    const lenis = initSmoothScroll();
-    lenis.stop();
-
-    let lastWidth = window.innerWidth;
-    const onResize = () => {
-      if (window.innerWidth !== lastWidth) {
-        lastWidth = window.innerWidth;
-        ScrollTrigger.refresh();
-      }
-    };
-    window.addEventListener("resize", onResize);
-
-    return () => {
-      window.removeEventListener("resize", onResize);
-      destroySmoothScroll();
-    };
+    // Eliminate GSAP lag smoothing jumps on high-refresh displays
+    gsap.ticker.lagSmoothing(0);
   }, []);
 
   const seekToStart = () => {
@@ -194,12 +168,10 @@ export default function App() {
 
   useLayoutEffect(() => {
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-    pinToFirstScene();
+    window.scrollTo(0, 0);
   }, []);
 
   useEffect(() => {
-    const lenis = getLenis();
-    lenis?.stop();
     document.documentElement.style.overflow = "hidden";
     document.body.style.overflow = "hidden";
     document
@@ -235,22 +207,23 @@ export default function App() {
         </svg>
       </button>
 
-      {/* One fixed-viewport stage: every scene crossfades into the next as the guest scrolls. */}
+      {/* Fixed full-bleed stage: each chapter dissolves smoothly into the next */}
       <Stage
         stageRef={stageRef}
         active={true}
         settled={true}
         reducedMotion={reducedMotion}
         showControls={heroTextRevealed}
+        onStepChange={setActiveStep}
       >
         <CinematicSequence
           active={true}
+          activeStep={activeStep}
           settled={true}
           reducedMotion={reducedMotion}
           stage={stageRef}
           onHeroReveal={handleHeroReveal}
         />
-        <Programmes active={true} reducedMotion={reducedMotion} stage={stageRef} />
         <WarmRegards active={true} reducedMotion={reducedMotion} stage={stageRef} />
       </Stage>
     </main>

@@ -1,14 +1,34 @@
+import fs from "node:fs";
+import path from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
-/** Absolute site origin for link previews. Vercel sets this during the build. */
+function resolveSiteOrigin() {
+  const host = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL || "";
+  return host ? `https://${host}` : "https://vaibhav-weds-sanskruti.vercel.app";
+}
+
+/** Injects absolute production origin into index.html, robots.txt, and sitemap.xml during builds. */
 function siteOrigin(): Plugin {
+  const origin = resolveSiteOrigin();
+  let outDir = "dist";
+
   return {
     name: "site-origin",
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
     transformIndexHtml(html) {
-      const host = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL || "";
-      const origin = host ? `https://${host}` : "https://vaibhav-weds-sanskruti.vercel.app";
       return html.replaceAll("%SITE_ORIGIN%", origin);
+    },
+    closeBundle() {
+      for (const file of ["robots.txt", "sitemap.xml"]) {
+        const filePath = path.resolve(outDir, file);
+        if (fs.existsSync(filePath)) {
+          const text = fs.readFileSync(filePath, "utf8");
+          fs.writeFileSync(filePath, text.replaceAll("%SITE_ORIGIN%", origin), "utf8");
+        }
+      }
     },
   };
 }

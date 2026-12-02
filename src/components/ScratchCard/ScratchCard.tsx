@@ -101,7 +101,8 @@ export function ScratchCard({
       if (!already) haptic(18);
       return true;
     });
-  }, []);
+    if (reducedMotion) setFoilGone(true);
+  }, [reducedMotion]);
 
   // iOS will otherwise treat the foil as a scroll gesture. Native, non-passive
   // listeners are required: React's onPointerDown cannot cancel touch scrolling.
@@ -116,10 +117,6 @@ export function ScratchCard({
       canvas.removeEventListener("touchmove", blockScroll);
     };
   }, [foilGone]);
-
-  useEffect(() => {
-    if (revealed && reducedMotion) setFoilGone(true);
-  }, [revealed, reducedMotion]);
 
   const clearedShare = () => {
     const canvas = canvasRef.current;
@@ -184,7 +181,6 @@ export function ScratchCard({
         <canvas
           ref={canvasRef}
           className="scratch__foil"
-          data-lenis-prevent
           role="button"
           tabIndex={revealed ? -1 : 0}
           aria-label={revealLabel}

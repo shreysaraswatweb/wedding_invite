@@ -1,0 +1,26 @@
+{
+  "name": "Vaibhav weds Sanskruti",
+  "short_name": "V & S Wedding",
+  "description": "Wedding invitation for Vaibhav Nachankar & Sanskruti Zade — Nagpur (Dec 31, 2026 – Jan 3, 2027).",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#181c20",
+  "theme_color": "#181c20",
+  "icons": [
+    {
+      "src": "/favicon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

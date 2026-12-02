@@ -14,16 +14,16 @@
   --seal-light: #b07a82;
   --seal-shadow: #5c353c;
   --shadow: rgba(62, 38, 42, 0.28);
-  /* Display: readable high-contrast serif. Accent roles use its italic. */
-  --font-display: "Cormorant Garamond", "Cormorant", "Libre Baskerville", Georgia, serif;
+  /* Display & Editorial Serif Stacks (aligned with loaded Google Fonts in index.html) */
+  --font-display: "Cormorant Garamond", "Libre Baskerville", Georgia, serif;
   --font-opening: var(--font-display);
   --font-body: "Libre Baskerville", Georgia, serif;
-  --font-script: "Great Vibes", "Alex Brush", "Pinyon Script", "Cormorant Garamond", cursive;
-  --font-hero-script: "Satisfy", "Marck Script", "Ephesis", "Alex Brush", cursive;
+  --font-script: "Alex Brush", "Cormorant Garamond", cursive;
+  --font-hero-script: "Satisfy", "Alex Brush", cursive;
   --font-hero-caps: "Cinzel", "Cormorant Garamond", Georgia, serif;
-  --font-haldi-script: "Caveat", "Satisfy", "Ephesis", "Alex Brush", cursive;
+  --font-haldi-script: "Caveat", "Satisfy", cursive;
   --font-haldi-display: "Cormorant Garamond", "Cinzel", Georgia, serif;
-  --font-wedding-script: "Alex Brush", "Allura", "Great Vibes", cursive;
+  --font-wedding-script: "Alex Brush", "Satisfy", cursive;
   --font-wedding-display: "Playfair Display", "Cormorant Garamond", Georgia, serif;
 }
 

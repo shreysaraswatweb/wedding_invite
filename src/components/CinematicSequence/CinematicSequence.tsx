@@ -44,6 +44,7 @@ function CopyableDates({ label, dateTime }: { label: string; dateTime: string })
 
 type CinematicSequenceProps = {
   active: boolean;
+  activeStep?: number;
   /** The stage is active and ready in front of the guest. */
   settled: boolean;
   reducedMotion: boolean;
@@ -54,6 +55,7 @@ type CinematicSequenceProps = {
 
 export function CinematicSequence({
   active,
+  activeStep = 0,
   settled,
   reducedMotion,
   stage,
@@ -65,14 +67,15 @@ export function CinematicSequence({
   const [video1Paused, setVideo1Paused] = useState(true);
   const [ganeshaFading, setGaneshaFading] = useState(false);
   const [ganeshaGone, setGaneshaGone] = useState(false);
-  const [, sceneTwo, ...later] = invitation.scenes;
-  const { wedding, coupleDetails } = invitation;
-  const framed = Boolean(sceneTwo.artAspect);
+  const { wedding, coupleDetails, countdown } = invitation;
+  const framed = Boolean(countdown.artAspect);
   // "Countdown to Forever" → main word, a small linking word ("to"), and the rest.
-  const [headingMain, ...headingWords] = sceneTwo.title.split(" ");
+  const [headingMain, ...headingWords] = countdown.title.split(" ");
   const headingLink = headingWords.length > 1 && headingWords[0].length <= 3 ? headingWords[0] : "";
   const headingRest = (headingLink ? headingWords.slice(1) : headingWords).join(" ");
-  const frameStyle = { "--art-aspect": sceneTwo.artAspect ?? 1 } as CSSProperties;
+  const frameStyle = { "--art-aspect": countdown.artAspect } as CSSProperties;
+  const countdownActive = active && activeStep >= 1 && activeStep <= 3;
+  const haldiActive = active && activeStep >= 2 && activeStep <= 4;
 
   useEffect(() => {
     if (!active) return;
@@ -126,6 +129,7 @@ export function CinematicSequence({
           <SeamlessVideoBackground
             src={video1}
             active={active}
+            preload="auto"
             paused={video1Paused}
             revealTime={15.0}
             onReveal={handleVideoCompleted}
@@ -183,7 +187,8 @@ export function CinematicSequence({
         <div className="scene-bg scene-bg--two">
           <SeamlessVideoBackground
             src={countdownVideo}
-            active={active}
+            active={countdownActive}
+            preload={activeStep >= 1 ? "auto" : "metadata"}
             crossfadeDuration={1.4}
           />
         </div>
@@ -191,7 +196,8 @@ export function CinematicSequence({
         <div className="scene-bg scene-bg--three">
           <SeamlessVideoBackground
             src={video3}
-            active={active}
+            active={haldiActive}
+            preload={activeStep >= 2 ? "auto" : "metadata"}
             crossfadeDuration={1.4}
             ambient={true}
           />
@@ -270,7 +276,7 @@ export function CinematicSequence({
             <div className="scene-two__inner">
               {/* Above the centre: invitation line and the scratch-to-reveal dates. */}
               <div className="scene-two__lead">
-                {sceneTwo.kicker ? <p className="scene-kicker">{sceneTwo.kicker}</p> : null}
+                {countdown.kicker ? <p className="scene-kicker">{countdown.kicker}</p> : null}
                 {/* Typographic lockup: "COUNTDOWN" in spaced capitals over an italic "to Forever". */}
                 <h2 className="scene-title scene-title--second scene-two__heading">
                   <span className="scene-two__heading-main">{headingMain}</span>{" "}
@@ -280,7 +286,7 @@ export function CinematicSequence({
                     {headingRest}
                   </span>
                 </h2>
-                {sceneTwo.supportingText ? <p className="scene-support">{sceneTwo.supportingText}</p> : null}
+                {countdown.supportingText ? <p className="scene-support">{countdown.supportingText}</p> : null}
                 <OrnamentDivider className="scene-two__divider" />
                 <ScratchCard
                   className="scene-two__scratch"
@@ -444,15 +450,6 @@ export function CinematicSequence({
           </div>
         </div>
       </div>
-
-      {/* Extension point: later cinematic chapters are declared in invitation.scenes */}
-      {later.length > 0 ? (
-        <ol className="cinema__later sr-only">
-          {later.map((scene) => (
-            <li key={scene.id}>{scene.title}</li>
-          ))}
-        </ol>
-      ) : null}
     </section>
   );
 }

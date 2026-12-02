@@ -1,13 +1,45 @@
 /**
- * Procedural Watercolor Ink-Blot Transition Engine.
+ * Procedural Destination-Tinted Watercolor Ink Dissolve Engine (Zero-Flash).
  *
- * Produces a soft, muted, semi-translucent grey-blue watercolor ink reveal
- * (#6e7d90 / #566578 / #8494a7 over soft stone paper #dce2e8) and varies its
- * spatial growth pattern + blob harmonics on every single scroll transition.
+ * Smooth, slow, fade-away watercolor ink transition without white/dark flashes:
+ * - Tints the expanding watercolor ink blots & splatters to match the destination page
+ *   regardless of scroll direction (forward or backward):
+ *     0 (Hero)       -> Deep Peacock Slate-Teal
+ *     1 (Invitation) -> Warm Botanical Sage-Grey
+ *     2 (Countdown)  -> Twilight Indigo-Slate
+ *     3 (Haldi)      -> Sunlit Turmeric-Marigold Amber
+ *     4 (Wedding)    -> Dusty Berry-Rose Mauve
+ *     5 (Reception)  -> Enchanted Sage-Forest Green
+ *     6 (WarmRegards)-> Soft River-Teal Lotus Ink
+ * - Generates a fresh organic 7-mode spatial flow + harmonic shape on every scroll.
+ * - Swells softly from 0% (`0ms` flash) to ~0.68 painterly ink depth and fades cleanly to 0%.
  */
 
+export type InkPalette = {
+  base: string;
+  deep: string;
+  light: string;
+};
+
+export const STEP_INK_PALETTES: readonly InkPalette[] = [
+  // 0: Hero (Vaibhav & Sanskruti - 1.mp4)
+  { base: "#54686d", deep: "#38494e", light: "#7d9297" },
+  // 1: Formal Invitation (2.jpg floral pistachio-slate)
+  { base: "#737d6e", deep: "#525c4d", light: "#9ba394" },
+  // 2: Countdown (twilight indigo night)
+  { base: "#5f6680", deep: "#3f4660", light: "#868da6" },
+  // 3: Haldi Ceremony (warm turmeric & marigold)
+  { base: "#c9883b", deep: "#985e1e", light: "#e2ae6a" },
+  // 4: Wedding Ceremony (dusty berry-rose & crimson mauve)
+  { base: "#9c5a66", deep: "#713843", light: "#be838e" },
+  // 5: Reception Ceremony (enchanted sage green)
+  { base: "#657e61", deep: "#475f44", light: "#8da488" },
+  // 6: Warm Regards (lotus lagoon teal & slate)
+  { base: "#688991", deep: "#496971", light: "#8faeb6" },
+];
+
 export type InkWashController = {
-  prepare: (seed: number, patternIndex?: number) => void;
+  prepare: (seed: number, patternIndex?: number, stepIndex?: number) => void;
   render: (m: number) => void;
   clear: () => void;
   dispose: () => void;
@@ -51,12 +83,19 @@ type DropSeed = {
   rx: number;
   ry: number;
   delay: number;
-  fadeEnd: number;
 };
 
 const clamp = (v: number, min = 0, max = 1) => Math.min(max, Math.max(min, v));
 const easeOutQuad = (t: number) => 1 - (1 - t) * (1 - t);
 const smoothstep = (t: number) => t * t * (3 - 2 * t);
+
+function hexToRgba(hex: string, alpha: number) {
+  const clean = hex.replace("#", "");
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
 
 function createRng(initialSeed: number) {
   let state = Math.max(1, Math.abs(Math.floor(initialSeed)) % 2147483646);
@@ -69,22 +108,17 @@ function createRng(initialSeed: number) {
 export function createInkWashController(canvas: HTMLCanvasElement): InkWashController {
   const ctx = canvas.getContext("2d");
 
-  const paperCanvas = document.createElement("canvas");
-  const paperCtx = paperCanvas.getContext("2d");
-
   const inkTexCanvas = document.createElement("canvas");
   const inkTexCtx = inkTexCanvas.getContext("2d");
 
   const inkMaskCanvas = document.createElement("canvas");
   const inkMaskCtx = inkMaskCanvas.getContext("2d");
 
-  const revealMaskCanvas = document.createElement("canvas");
-  const revealMaskCtx = revealMaskCanvas.getContext("2d");
-
   let bufW = 0;
   let bufH = 0;
   let currentSeed = 42;
   let currentPattern = 0;
+  let currentStep = 0;
   let blots: BlotSeed[] = [];
   let drops: DropSeed[] = [];
 
@@ -95,121 +129,88 @@ export function createInkWashController(canvas: HTMLCanvasElement): InkWashContr
     const aspect = vh / Math.max(1, vw);
 
     let w = Math.round(vw * Math.min(window.devicePixelRatio || 1, 1.2));
-    w = clamp(w, 300, 480);
+    w = clamp(w, 290, 460);
     let h = Math.round(w * aspect);
-    if (h > 880) {
-      h = 880;
+    if (h > 860) {
+      h = 860;
       w = Math.max(240, Math.round(h / Math.max(0.25, aspect)));
     }
     return { w, h };
   };
 
-  const buildPaperAndInkTextures = (w: number, h: number, seed: number) => {
+  const buildInkTexture = (w: number, h: number, seed: number, stepIndex: number) => {
+    if (!inkTexCtx) return;
     const rand = createRng(seed * 31 + 17);
+    const palette =
+      STEP_INK_PALETTES[clamp(stepIndex, 0, STEP_INK_PALETTES.length - 1)] ??
+      STEP_INK_PALETTES[0];
 
-    // 1. Soft muted mist-paper base (#d2d9e1 -> #b6c0cb, gentle & glare-free)
-    if (paperCtx) {
-      paperCanvas.width = w;
-      paperCanvas.height = h;
-      const veilGrad = paperCtx.createRadialGradient(
-        w * (0.35 + rand() * 0.3),
-        h * (0.35 + rand() * 0.3),
-        w * 0.08,
-        w * 0.5,
-        h * 0.5,
-        Math.hypot(w, h) * 0.68,
-      );
-      veilGrad.addColorStop(0, "#d2d9e1");
-      veilGrad.addColorStop(0.66, "#c4ccd6");
-      veilGrad.addColorStop(1, "#b6c0cb");
-      paperCtx.fillStyle = veilGrad;
-      paperCtx.fillRect(0, 0, w, h);
+    inkTexCanvas.width = w;
+    inkTexCanvas.height = h;
 
-      // Gentle cold-press paper grain
-      const grainCount = Math.round((w * h) / 48);
-      for (let i = 0; i < grainCount; i++) {
-        const gx = rand() * w;
-        const gy = rand() * h;
-        const size = 0.8 + rand() * 1.4;
-        paperCtx.fillStyle =
-          rand() > 0.5 ? "rgba(110, 125, 145, 0.075)" : "rgba(255, 255, 255, 0.14)";
-        paperCtx.fillRect(gx, gy, size, size);
-      }
+    inkTexCtx.fillStyle = palette.base;
+    inkTexCtx.fillRect(0, 0, w, h);
+
+    // Rich directional watercolor deep pigment bloom
+    const theta = rand() * 6.2832;
+    const deepX = 0.5 + Math.cos(theta) * 0.38;
+    const deepY = 0.5 + Math.sin(theta) * 0.42;
+    const deepWash = inkTexCtx.createRadialGradient(
+      w * deepX,
+      h * deepY,
+      0,
+      w * deepX,
+      h * deepY,
+      Math.hypot(w, h) * 0.72,
+    );
+    deepWash.addColorStop(0, hexToRgba(palette.deep, 0.92));
+    deepWash.addColorStop(0.55, hexToRgba(palette.deep, 0.35));
+    deepWash.addColorStop(1, hexToRgba(palette.base, 0));
+    inkTexCtx.fillStyle = deepWash;
+    inkTexCtx.fillRect(0, 0, w, h);
+
+    // Opposite-corner soft luminous wash
+    const lightX = 1 - deepX;
+    const lightY = 1 - deepY;
+    const lightWash = inkTexCtx.createRadialGradient(
+      w * lightX,
+      h * lightY,
+      0,
+      w * lightX,
+      h * lightY,
+      Math.hypot(w, h) * 0.66,
+    );
+    lightWash.addColorStop(0, hexToRgba(palette.light, 0.85));
+    lightWash.addColorStop(0.6, hexToRgba(palette.light, 0.28));
+    lightWash.addColorStop(1, hexToRgba(palette.base, 0));
+    inkTexCtx.fillStyle = lightWash;
+    inkTexCtx.fillRect(0, 0, w, h);
+
+    // Subtle organic watercolor blotches inside the wash
+    for (let i = 0; i < 10; i++) {
+      const bx = rand() * w;
+      const by = rand() * h;
+      const br = Math.min(w, h) * (0.26 + rand() * 0.42);
+      const bloom = inkTexCtx.createRadialGradient(bx, by, br * 0.1, bx, by, br);
+      const col = i % 2 === 0 ? palette.deep : palette.light;
+      bloom.addColorStop(0, hexToRgba(col, 0.28));
+      bloom.addColorStop(0.65, hexToRgba(col, 0.12));
+      bloom.addColorStop(1, hexToRgba(palette.base, 0));
+      inkTexCtx.fillStyle = bloom;
+      inkTexCtx.fillRect(0, 0, w, h);
     }
 
-    // 2. Deeper muted blue-grey watercolor wash (#6e7d90, #566578, #8494a7)
-    //    with randomized wash direction & mottling per transition
-    if (inkTexCtx) {
-      inkTexCanvas.width = w;
-      inkTexCanvas.height = h;
-
-      inkTexCtx.fillStyle = "#6e7d90";
-      inkTexCtx.fillRect(0, 0, w, h);
-
-      const theta = rand() * 6.2832;
-      const deepX = 0.5 + Math.cos(theta) * 0.38;
-      const deepY = 0.5 + Math.sin(theta) * 0.42;
-      const deepWash = inkTexCtx.createRadialGradient(
-        w * deepX,
-        h * deepY,
-        0,
-        w * deepX,
-        h * deepY,
-        Math.hypot(w, h) * 0.72,
-      );
-      deepWash.addColorStop(0, "rgba(72, 86, 104, 0.92)");
-      deepWash.addColorStop(0.55, "rgba(86, 101, 120, 0.35)");
-      deepWash.addColorStop(1, "rgba(110, 125, 144, 0)");
-      inkTexCtx.fillStyle = deepWash;
-      inkTexCtx.fillRect(0, 0, w, h);
-
-      const mistX = 1 - deepX;
-      const mistY = 1 - deepY;
-      const mistWash = inkTexCtx.createRadialGradient(
-        w * mistX,
-        h * mistY,
-        0,
-        w * mistX,
-        h * mistY,
-        Math.hypot(w, h) * 0.66,
-      );
-      mistWash.addColorStop(0, "rgba(148, 162, 178, 0.78)");
-      mistWash.addColorStop(0.6, "rgba(132, 148, 167, 0.25)");
-      mistWash.addColorStop(1, "rgba(110, 125, 144, 0)");
-      inkTexCtx.fillStyle = mistWash;
-      inkTexCtx.fillRect(0, 0, w, h);
-
-      // Unique watercolor pigment blooms per seed
-      for (let i = 0; i < 10; i++) {
-        const bx = rand() * w;
-        const by = rand() * h;
-        const br = Math.min(w, h) * (0.26 + rand() * 0.42);
-        const bloom = inkTexCtx.createRadialGradient(bx, by, br * 0.1, bx, by, br);
-        const isDark = i % 2 === 0;
-        bloom.addColorStop(
-          0,
-          isDark ? "rgba(62, 76, 94, 0.26)" : "rgba(154, 168, 184, 0.22)",
-        );
-        bloom.addColorStop(
-          0.65,
-          isDark ? "rgba(76, 91, 110, 0.12)" : "rgba(138, 152, 168, 0.10)",
-        );
-        bloom.addColorStop(1, "rgba(110, 125, 144, 0)");
-        inkTexCtx.fillStyle = bloom;
-        inkTexCtx.fillRect(0, 0, w, h);
-      }
-
-      const stipples = Math.round((w * h) / 28);
-      for (let i = 0; i < stipples; i++) {
-        const sx = rand() * w;
-        const sy = rand() * h;
-        const sr = 0.7 + rand() * 1.5;
-        inkTexCtx.fillStyle =
-          rand() > 0.48
-            ? "rgba(48, 59, 74, 0.12)"
-            : "rgba(210, 220, 232, 0.08)";
-        inkTexCtx.fillRect(sx, sy, sr, sr);
-      }
+    // Fine cold-pressed paper tooth granulation
+    const stipples = Math.round((w * h) / 28);
+    for (let i = 0; i < stipples; i++) {
+      const sx = rand() * w;
+      const sy = rand() * h;
+      const sr = 0.7 + rand() * 1.5;
+      inkTexCtx.fillStyle =
+        rand() > 0.48
+          ? "rgba(24, 28, 34, 0.11)"
+          : "rgba(255, 255, 255, 0.09)";
+      inkTexCtx.fillRect(sx, sy, sr, sr);
     }
   };
 
@@ -219,7 +220,6 @@ export function createInkWashController(canvas: HTMLCanvasElement): InkWashContr
     const shortEdge = Math.min(w, h);
     const mode = Math.abs(patternIndex) % 7;
 
-    // Anchor hubs for scattered/twin modes
     const hubA = { x: 0.22 + rand() * 0.3, y: 0.2 + rand() * 0.3 };
     const hubB = { x: 0.48 + rand() * 0.32, y: 0.5 + rand() * 0.3 };
     const hubs = [
@@ -231,45 +231,38 @@ export function createInkWashController(canvas: HTMLCanvasElement): InkWashContr
     const delayForPoint = (nx: number, ny: number): number => {
       switch (mode) {
         case 0: {
-          // Twin organic starburst nuclei
           const d = Math.min(
             Math.hypot(nx - hubA.x, ny - hubA.y),
             Math.hypot(nx - hubB.x, ny - hubB.y),
           );
-          return clamp(d * 0.52 + rand() * 0.14, 0, 0.48);
+          return clamp(d * 0.52 + rand() * 0.14, 0, 0.44);
         }
         case 1:
-          // Rising watercolor wave (bottom -> top)
-          return clamp((1 - ny) * 0.42 + rand() * 0.14, 0, 0.48);
+          return clamp((1 - ny) * 0.42 + rand() * 0.14, 0, 0.44);
         case 2:
-          // Falling watercolor cascade (top -> bottom)
-          return clamp(ny * 0.42 + rand() * 0.14, 0, 0.48);
+          return clamp(ny * 0.42 + rand() * 0.14, 0, 0.44);
         case 3:
-          // Diagonal splash sweep (top-left -> bottom-right)
-          return clamp(((nx + ny) * 0.5) * 0.44 + rand() * 0.14, 0, 0.48);
+          return clamp(((nx + ny) * 0.5) * 0.44 + rand() * 0.14, 0, 0.44);
         case 4:
-          // Counter-diagonal splash (bottom-left -> top-right)
-          return clamp(((nx + (1 - ny)) * 0.5) * 0.44 + rand() * 0.14, 0, 0.48);
+          return clamp(((nx + (1 - ny)) * 0.5) * 0.44 + rand() * 0.14, 0, 0.44);
         case 5:
-          // Edge-inward dual brush wash (left & right edges -> middle)
-          return clamp((1 - Math.abs(nx - 0.5) * 2) * 0.38 + rand() * 0.14, 0, 0.48);
+          return clamp((1 - Math.abs(nx - 0.5) * 2) * 0.38 + rand() * 0.14, 0, 0.44);
         default: {
-          // 3 random scattered ink archipelagos
           const dMin = Math.min(
             Math.hypot(nx - hubs[0].x, ny - hubs[0].y),
             Math.hypot(nx - hubs[1].x, ny - hubs[1].y),
             Math.hypot(nx - hubs[2].x, ny - hubs[2].y),
           );
-          return clamp(dMin * 0.58 + rand() * 0.15, 0, 0.48);
+          return clamp(dMin * 0.56 + rand() * 0.14, 0, 0.44);
         }
       }
     };
 
     const makeHarmonics = (): [number, number, number, number] => [
-      2 + Math.floor(rand() * 3), // 2..4 lobes
-      4 + Math.floor(rand() * 4), // 4..7 ripples
-      7 + Math.floor(rand() * 4), // 7..10 fine edges
-      11 + Math.floor(rand() * 4), // 11..14 organic tooth
+      2 + Math.floor(rand() * 3),
+      4 + Math.floor(rand() * 4),
+      7 + Math.floor(rand() * 3),
+      10 + Math.floor(rand() * 3),
     ];
 
     const cols = 4;
@@ -280,11 +273,11 @@ export function createInkWashController(canvas: HTMLCanvasElement): InkWashContr
       for (let gx = 0; gx < cols; gx++) {
         const nx = (gx + 0.14 + rand() * 0.72) / cols;
         const ny = (gy + 0.13 + rand() * 0.74) / rows;
-        const aspectRatio = 0.8 + rand() * 0.42;
+        const aspectRatio = 0.8 + rand() * 0.4;
         nextBlots.push({
           x: nx * w,
           y: ny * h,
-          r: shortEdge * (0.22 + rand() * 0.11) + diag * 0.025,
+          r: shortEdge * (0.24 + rand() * 0.11) + diag * 0.025,
           delay: delayForPoint(nx, ny),
           phases: [
             rand() * 6.2832,
@@ -293,10 +286,10 @@ export function createInkWashController(canvas: HTMLCanvasElement): InkWashContr
             rand() * 6.2832,
           ],
           amps: [
-            0.12 + rand() * 0.09,
-            0.08 + rand() * 0.07,
-            0.05 + rand() * 0.045,
-            0.02 + rand() * 0.025,
+            0.12 + rand() * 0.08,
+            0.07 + rand() * 0.06,
+            0.04 + rand() * 0.035,
+            0.015 + rand() * 0.02,
           ],
           freqs: makeHarmonics(),
           stretchX: aspectRatio,
@@ -307,7 +300,6 @@ export function createInkWashController(canvas: HTMLCanvasElement): InkWashContr
       }
     }
 
-    // 4 origin accent blots placed right at this pattern mode's focal entry points
     for (let i = 0; i < 4; i++) {
       let nx = 0.25 + rand() * 0.5;
       let ny = 0.25 + rand() * 0.5;
@@ -328,12 +320,12 @@ export function createInkWashController(canvas: HTMLCanvasElement): InkWashContr
         ny = clamp(hPt.y + (rand() - 0.5) * 0.14, 0.1, 0.9);
       }
 
-      const aspectRatio = 0.78 + rand() * 0.45;
+      const aspectRatio = 0.8 + rand() * 0.42;
       nextBlots.push({
         x: nx * w,
         y: ny * h,
-        r: shortEdge * (0.24 + rand() * 0.12),
-        delay: rand() * 0.07,
+        r: shortEdge * (0.26 + rand() * 0.11),
+        delay: rand() * 0.06,
         phases: [
           rand() * 6.2832,
           rand() * 6.2832,
@@ -341,10 +333,10 @@ export function createInkWashController(canvas: HTMLCanvasElement): InkWashContr
           rand() * 6.2832,
         ],
         amps: [
-          0.14 + rand() * 0.09,
-          0.09 + rand() * 0.07,
-          0.05 + rand() * 0.045,
-          0.02 + rand() * 0.025,
+          0.13 + rand() * 0.08,
+          0.08 + rand() * 0.06,
+          0.04 + rand() * 0.035,
+          0.015 + rand() * 0.02,
         ],
         freqs: makeHarmonics(),
         stretchX: aspectRatio,
@@ -356,19 +348,18 @@ export function createInkWashController(canvas: HTMLCanvasElement): InkWashContr
 
     blots = nextBlots;
 
-    // 48 unique directional watercolor splatter droplets ahead of the blot contours
+    // 44 fine directional ink splatter droplets flung ahead of spreading watercolor blots
     const nextDrops: DropSeed[] = [];
-    for (let i = 0; i < 48; i++) {
+    for (let i = 0; i < 44; i++) {
       const blot = nextBlots[Math.floor(rand() * nextBlots.length)];
-      const baseSize = 1.8 + rand() * 4.8;
+      const baseSize = 1.6 + rand() * 4.4;
       nextDrops.push({
         blot,
         angle: rand() * 6.2832,
-        distFactor: 1.2 + rand() * 0.48,
-        rx: baseSize * (1.05 + rand() * 0.45),
-        ry: baseSize * (0.78 + rand() * 0.25),
-        delay: clamp(blot.delay * 0.58 + rand() * 0.12, 0, 0.5),
-        fadeEnd: 0.8 + rand() * 0.16,
+        distFactor: 1.18 + rand() * 0.44,
+        rx: baseSize * (1.08 + rand() * 0.42),
+        ry: baseSize * (0.78 + rand() * 0.26),
+        delay: clamp(blot.delay * 0.58 + rand() * 0.12, 0, 0.46),
       });
     }
     drops = nextDrops;
@@ -378,18 +369,16 @@ export function createInkWashController(canvas: HTMLCanvasElement): InkWashContr
     targetCtx: CanvasRenderingContext2D,
     blot: BlotSeed,
     progress: number,
-    phaseOffset = 0,
-    isInkLayer = false,
   ) => {
     const t = clamp((progress - blot.delay) / (1 - blot.delay));
-    const g = isInkLayer ? easeOutQuad(t) : smoothstep(t);
+    const g = easeOutQuad(t);
     if (g <= 0.002) return;
 
     const R = blot.r * g;
-    const swirl = g * 0.34 * blot.driftDir + phaseOffset;
+    const swirl = g * 0.3 * blot.driftDir;
     const cosR = Math.cos(blot.rot);
     const sinR = Math.sin(blot.rot);
-    const segments = 72;
+    const segments = 68;
 
     targetCtx.beginPath();
     for (let k = 0; k <= segments; k++) {
@@ -420,15 +409,14 @@ export function createInkWashController(canvas: HTMLCanvasElement): InkWashContr
     canvas.height = h;
     inkMaskCanvas.width = w;
     inkMaskCanvas.height = h;
-    revealMaskCanvas.width = w;
-    revealMaskCanvas.height = h;
-    buildPaperAndInkTextures(w, h, currentSeed);
+    buildInkTexture(w, h, currentSeed, currentStep);
     buildSeeds(w, h, currentSeed, currentPattern);
   };
 
-  const prepare = (seed: number, patternIndex = 0) => {
+  const prepare = (seed: number, patternIndex = 0, stepIndex = 0) => {
     currentSeed = seed;
     currentPattern = patternIndex;
+    currentStep = stepIndex;
     const { w, h } = computeBufferSize();
     bufW = w;
     bufH = h;
@@ -436,9 +424,7 @@ export function createInkWashController(canvas: HTMLCanvasElement): InkWashContr
     canvas.height = h;
     inkMaskCanvas.width = w;
     inkMaskCanvas.height = h;
-    revealMaskCanvas.width = w;
-    revealMaskCanvas.height = h;
-    buildPaperAndInkTextures(w, h, currentSeed);
+    buildInkTexture(w, h, currentSeed, currentStep);
     buildSeeds(w, h, currentSeed, currentPattern);
   };
 
@@ -450,108 +436,80 @@ export function createInkWashController(canvas: HTMLCanvasElement): InkWashContr
   };
 
   const render = (mRaw: number) => {
-    if (!ctx || !inkMaskCtx || !revealMaskCtx) return;
+    if (!ctx || !inkMaskCtx) return;
     syncDimensions();
 
     const m = clamp(mRaw);
-    if (m >= 1) {
+    if (m <= 0.002 || m >= 1) {
       clear();
       return;
     }
 
-    // 1. Muted soft paper backdrop
-    ctx.globalCompositeOperation = "source-over";
-    ctx.globalAlpha = 1;
-    ctx.clearRect(0, 0, bufW, bufH);
-    ctx.drawImage(paperCanvas, 0, 0);
+    // Zero initial flash -> swells gently to ~0.68 painterly destination ink -> slowly fades away
+    const rise = smoothstep(clamp(m / 0.34));
+    const fadeAway = 1 - smoothstep(clamp((m - 0.38) / 0.62));
+    const envelopeAlpha = 0.68 * rise * fadeAway;
+    if (envelopeAlpha <= 0.004) {
+      clear();
+      return;
+    }
 
-    // 2. Leading blue-grey watercolor ink blots
-    const mInk = clamp(m * 1.18);
-    if (mInk > 0.002) {
+    inkMaskCtx.globalCompositeOperation = "source-over";
+    inkMaskCtx.globalAlpha = 1;
+    inkMaskCtx.clearRect(0, 0, bufW, bufH);
+
+    // Paint unified ink-blot silhouette with soft wet-edge bleed + crisp pigment core
+    inkMaskCtx.save();
+    inkMaskCtx.fillStyle = "#000000";
+    inkMaskCtx.shadowColor = "#000000";
+    inkMaskCtx.shadowBlur = 14;
+    inkMaskCtx.globalAlpha = 0.5;
+    for (let i = 0; i < blots.length; i++) {
+      traceBlotPath(inkMaskCtx, blots[i], m);
+    }
+
+    inkMaskCtx.shadowBlur = 5;
+    inkMaskCtx.globalAlpha = 0.94;
+    for (let i = 0; i < blots.length; i++) {
+      traceBlotPath(inkMaskCtx, blots[i], m);
+    }
+
+    inkMaskCtx.shadowBlur = 2;
+    for (let i = 0; i < drops.length; i++) {
+      const d = drops[i];
+      const dg = easeOutQuad(clamp((m - d.delay) / (1 - d.delay)));
+      if (dg <= 0.02) continue;
+      const blotG = easeOutQuad(clamp((m - d.blot.delay) / (1 - d.blot.delay)));
+      const R = d.blot.r * blotG * d.distFactor;
+      const dx = d.blot.x + Math.cos(d.angle) * R;
+      const dy = d.blot.y + Math.sin(d.angle) * R;
+      const alphaDrop = 0.85 * Math.min(1, dg * 2.2) * (1 - smoothstep(clamp((dg - 0.8) / 0.2)));
+      if (alphaDrop <= 0.01) continue;
+
+      inkMaskCtx.globalAlpha = alphaDrop;
+      inkMaskCtx.beginPath();
+      inkMaskCtx.ellipse(dx, dy, d.rx * dg, d.ry * dg, d.angle, 0, 6.283185);
+      inkMaskCtx.fill();
+    }
+    inkMaskCtx.restore();
+
+    if (m > 0.72) {
       inkMaskCtx.globalCompositeOperation = "source-over";
-      inkMaskCtx.globalAlpha = 1;
-      inkMaskCtx.clearRect(0, 0, bufW, bufH);
-
-      inkMaskCtx.save();
       inkMaskCtx.fillStyle = "#000000";
-      inkMaskCtx.shadowColor = "#000000";
-      inkMaskCtx.shadowBlur = 10;
-      inkMaskCtx.globalAlpha = 0.44;
-      for (let i = 0; i < blots.length; i++) {
-        traceBlotPath(inkMaskCtx, blots[i], mInk, 0, true);
-      }
-
-      inkMaskCtx.shadowBlur = 3;
-      inkMaskCtx.globalAlpha = 0.92;
-      for (let i = 0; i < blots.length; i++) {
-        traceBlotPath(inkMaskCtx, blots[i], mInk, 0, true);
-      }
-
-      inkMaskCtx.shadowBlur = 1.5;
-      for (let i = 0; i < drops.length; i++) {
-        const d = drops[i];
-        const dg = easeOutQuad(clamp((mInk - d.delay) / (1 - d.delay)));
-        if (dg <= 0.01) continue;
-        const fadeOut = 1 - smoothstep(clamp((dg - d.fadeEnd) / (1 - d.fadeEnd)));
-        if (fadeOut <= 0.01) continue;
-        const blotG = easeOutQuad(clamp((mInk - d.blot.delay) / (1 - d.blot.delay)));
-        const R = d.blot.r * blotG * d.distFactor;
-        const dx = d.blot.x + Math.cos(d.angle) * R;
-        const dy = d.blot.y + Math.sin(d.angle) * R;
-
-        inkMaskCtx.globalAlpha = 0.78 * Math.min(1, dg * 2.5) * fadeOut;
-        inkMaskCtx.beginPath();
-        inkMaskCtx.ellipse(dx, dy, d.rx * dg, d.ry * dg, d.angle, 0, 6.283185);
-        inkMaskCtx.fill();
-      }
-      inkMaskCtx.restore();
-
-      if (mInk > 0.85) {
-        inkMaskCtx.globalCompositeOperation = "source-over";
-        inkMaskCtx.fillStyle = "#000000";
-        inkMaskCtx.globalAlpha = smoothstep((mInk - 0.85) / 0.15);
-        inkMaskCtx.fillRect(0, 0, bufW, bufH);
-      }
-
-      inkMaskCtx.globalCompositeOperation = "source-in";
-      inkMaskCtx.globalAlpha = 1;
-      inkMaskCtx.drawImage(inkTexCanvas, 0, 0);
-
-      ctx.globalCompositeOperation = "source-over";
-      ctx.globalAlpha = 1;
-      ctx.drawImage(inkMaskCanvas, 0, 0);
+      inkMaskCtx.globalAlpha = smoothstep((m - 0.72) / 0.28);
+      inkMaskCtx.fillRect(0, 0, bufW, bufH);
     }
 
-    // 3. Trailing reveal carving open the incoming scene inside the ink halo
-    const mPage = clamp((m - 0.14) / 0.86);
-    if (mPage > 0.002) {
-      revealMaskCtx.globalCompositeOperation = "source-over";
-      revealMaskCtx.globalAlpha = 1;
-      revealMaskCtx.clearRect(0, 0, bufW, bufH);
+    // Tint the silhouette with destination-matched watercolor washes & grain
+    inkMaskCtx.globalCompositeOperation = "source-in";
+    inkMaskCtx.globalAlpha = 1;
+    inkMaskCtx.drawImage(inkTexCanvas, 0, 0);
 
-      revealMaskCtx.save();
-      revealMaskCtx.fillStyle = "#000000";
-      revealMaskCtx.shadowColor = "#000000";
-      revealMaskCtx.shadowBlur = 8;
-      revealMaskCtx.globalAlpha = 1;
-
-      for (let i = 0; i < blots.length; i++) {
-        traceBlotPath(revealMaskCtx, blots[i], mPage, 0, false);
-      }
-      revealMaskCtx.restore();
-
-      if (mPage > 0.85) {
-        revealMaskCtx.globalCompositeOperation = "source-over";
-        revealMaskCtx.fillStyle = "#000000";
-        revealMaskCtx.globalAlpha = smoothstep((mPage - 0.85) / 0.15);
-        revealMaskCtx.fillRect(0, 0, bufW, bufH);
-      }
-
-      ctx.globalCompositeOperation = "destination-out";
-      ctx.globalAlpha = 1;
-      ctx.drawImage(revealMaskCanvas, 0, 0);
-      ctx.globalCompositeOperation = "source-over";
-    }
+    // Composite softly onto main overlay canvas
+    ctx.globalCompositeOperation = "source-over";
+    ctx.clearRect(0, 0, bufW, bufH);
+    ctx.globalAlpha = envelopeAlpha;
+    ctx.drawImage(inkMaskCanvas, 0, 0);
   };
 
   return {

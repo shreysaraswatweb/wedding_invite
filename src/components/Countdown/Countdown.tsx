@@ -1,9 +1,9 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useCountdown } from "../../hooks/useCountdown";
 import "./Countdown.css";
 
 type CountdownProps = {
-  /** ISO 8601 instant with offset, e.g. "2026-12-11T00:00:00+05:30". */
+  /** ISO 8601 instant with offset, e.g. "2027-01-01T00:00:00+05:30". */
   target: string;
   /** Shown in place of the numbers once the target has passed. */
   completeMessage: string;
@@ -20,41 +20,41 @@ const UNITS = [
 
 /**
  * One character of a number. When it changes, the old glyph dissolves away as
- * the new one settles in (opacity with a whisper of lift and blur); unchanged
- * characters stay perfectly still.
+ * the new one settles in; unchanged characters stay still.
  */
 function Digit({ char, animate }: { char: string; animate: boolean }) {
-  const [leaving, setLeaving] = useState<{ char: string; id: number } | null>(null);
-  const previous = useRef(char);
-  const counter = useRef(0);
+  const [state, setState] = useState<{
+    current: string;
+    leaving: string | null;
+    swapId: number;
+  }>({ current: char, leaving: null, swapId: 0 });
 
-  // Layout effect: the swap is applied before paint, so the new glyph never shows
-  // un-animated for a frame.
-  useLayoutEffect(() => {
-    if (previous.current === char) return;
-    if (animate) {
-      counter.current += 1;
-      setLeaving({ char: previous.current, id: counter.current });
-    }
-    previous.current = char;
-  }, [char, animate]);
+  if (state.current !== char) {
+    setState({
+      current: char,
+      leaving: animate ? state.current : null,
+      swapId: state.swapId + 1,
+    });
+  }
 
   return (
     <span className="countdown__digit">
-      {leaving ? (
+      {state.leaving ? (
         <span
-          key={`out-${leaving.id}`}
+          key={`out-${state.swapId}`}
           className="countdown__glyph countdown__glyph--out"
-          onAnimationEnd={() => setLeaving(null)}
+          onAnimationEnd={() =>
+            setState((prev) => (prev.leaving ? { ...prev, leaving: null } : prev))
+          }
         >
-          {leaving.char}
+          {state.leaving}
         </span>
       ) : null}
       <span
-        key={`in-${char}-${counter.current}`}
-        className={`countdown__glyph ${leaving ? "countdown__glyph--in" : ""}`.trim()}
+        key={`in-${state.current}-${state.swapId}`}
+        className={`countdown__glyph ${state.leaving ? "countdown__glyph--in" : ""}`.trim()}
       >
-        {char}
+        {state.current}
       </span>
     </span>
   );

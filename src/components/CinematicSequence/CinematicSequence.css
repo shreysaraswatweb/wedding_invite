@@ -385,20 +385,6 @@
   text-shadow: 0 2px 24px rgba(247, 241, 232, 0.8);
 }
 
-/* Hand-lettered title image (1157×219). */
-.scene-title--lettering {
-  max-width: none;
-  line-height: 0;
-  /* Soft ivory glow behind the strokes (on the heading, so the image's own fade can use filter). */
-  filter: drop-shadow(0 2px 14px rgba(247, 241, 232, 0.85));
-}
-
-.scene-lettering {
-  display: block;
-  width: min(88vw, 32rem);
-  height: auto;
-}
-
 .scene-title--second {
   font-size: clamp(1.85rem, 5.4vw, 3.8rem);
 }
@@ -426,10 +412,6 @@
 }
 
 @media (max-height: 640px) and (orientation: landscape) {
-  .scene-lettering {
-    width: min(70vw, 28rem);
-  }
-
   .scene-logo {
     width: clamp(3.2rem, 10vh, 5rem);
     margin-bottom: 0.15rem;
@@ -440,64 +422,9 @@
   }
 }
 
-/* ---- Second scene: framed portrait artwork + countdown ------------------ */
-/*
- * The dusk palace artwork is portrait (736×1308). It is shown whole in height,
- * centred, with a pre-blurred surround on wider screens (as the programme cards
- * do), and the copy sits in its open sky above the palace roofline.
- */
-
-.scene-bg--framed {
-  transform: none;
-  background: #2c2a44; /* dusk, behind the artwork while it loads */
-}
-
-/* The crossfading dusk layer gets its own compositing layer, so its opacity
-   changes don't repaint the whole stack (smooth on desktop). */
+/* ---- Countdown scene layout --------------------------------------------- */
 .scene-bg--two {
   will-change: opacity;
-}
-
-.scene-frame__surround {
-  position: absolute;
-  inset: 0;
-  background-size: cover;
-  /* Frame the sky, lanterns and florals, not the couple, in the soft surround. */
-  background-position: center 22%;
-}
-
-.scene-frame__art {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  height: 100%;
-  width: calc(100vh * var(--art-aspect));
-  width: calc(100dvh * var(--art-aspect));
-  transform: translateX(-50%);
-  background-size: cover;
-  background-position: center;
-}
-
-@media (min-aspect-ratio: 3/5) {
-  .scene-frame__art {
-    mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
-  }
-}
-
-/* Dusk-toned veil at the top so ivory text reads over fireworks and flowers. */
-.scene-frame__veil {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(26, 24, 46, 0.66) 0%,
-    rgba(26, 24, 46, 0.5) 22%,
-    rgba(26, 24, 46, 0.26) 36%,
-    rgba(26, 24, 46, 0) 52%
-  );
 }
 
 .scene-copy--framed {

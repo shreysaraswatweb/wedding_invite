@@ -27,6 +27,8 @@ type SeamlessVideoBackgroundProps = {
   paused?: boolean;
   /** Optional poster image to display while video is loading or paused */
   poster?: string;
+  /** Video preload strategy: "auto" for immediate hero playback, "metadata" for deferred scenes */
+  preload?: "auto" | "metadata";
 };
 
 /**
@@ -51,6 +53,7 @@ export function SeamlessVideoBackground({
   startOnArrival,
   paused = false,
   poster,
+  preload = "metadata",
 }: SeamlessVideoBackgroundProps) {
   const videoARef = useRef<HTMLVideoElement>(null);
   const videoBRef = useRef<HTMLVideoElement>(null);
@@ -433,18 +436,17 @@ export function SeamlessVideoBackground({
       primary.play().then(() => notifyRendered()).catch(() => {});
     };
 
-    if (active) {
-      playPrimary();
-    } else {
+    if (!active) {
       vidA.pause();
       vidB.pause();
+      return () => {
+        cancelAnimationFrame(animId);
+      };
     }
 
+    playPrimary();
+
     const tick = () => {
-      if (!active) {
-        animId = requestAnimationFrame(tick);
-        return;
-      }
 
       const primary = primaryIndex === 0 ? vidA : vidB;
       const secondary = primaryIndex === 0 ? vidB : vidA;
@@ -588,7 +590,7 @@ export function SeamlessVideoBackground({
             loop
             playsInline
             autoPlay={!startOnArrival && !paused}
-            preload="auto"
+            preload="metadata"
             disablePictureInPicture
             disableRemotePlayback
             aria-hidden="true"
@@ -605,7 +607,7 @@ export function SeamlessVideoBackground({
         loop={!isDual && !isBoomerang}
         playsInline
         autoPlay={!startOnArrival && !paused}
-        preload="auto"
+        preload={preload}
         disablePictureInPicture
         disableRemotePlayback
         className="seamless-video__media"
@@ -616,7 +618,7 @@ export function SeamlessVideoBackground({
           src={src}
           muted
           playsInline
-          preload="auto"
+          preload={preload}
           disablePictureInPicture
           disableRemotePlayback
           className="seamless-video__media"
