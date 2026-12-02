@@ -83,12 +83,26 @@ export function SeamlessVideoBackground({
     if (!vid || !canvas) return;
 
     let animId = 0;
+    let boomerangTimer: number | null = null;
+    let resetTimer: number | null = null;
+    let fallbackCleanup: (() => void) | null = null;
     let hasCompletedFirstRun = false;
     let hasTriggeredReveal = false;
     let isBoomerangRunning = false;
     const frames: ImageBitmap[] = [];
     let frameSeq = 0;
     let renderedNotified = false;
+
+    const clearPendingTimers = () => {
+      if (boomerangTimer !== null) {
+        window.clearTimeout(boomerangTimer);
+        boomerangTimer = null;
+      }
+      if (resetTimer !== null) {
+        window.clearTimeout(resetTimer);
+        resetTimer = null;
+      }
+    };
 
     const bStart = boomerangStart ?? 16.92;
     const bEnd = boomerangEnd ?? 19;
@@ -141,6 +155,7 @@ export function SeamlessVideoBackground({
         vid.currentTime = bStart;
         vid.play().catch(() => {});
         vid.addEventListener("timeupdate", onFallbackTimeUpdate);
+        fallbackCleanup = () => vid.removeEventListener("timeupdate", onFallbackTimeUpdate);
         return;
       }
 
@@ -206,7 +221,11 @@ export function SeamlessVideoBackground({
       onInitialCompleteRef.current?.();
 
       // Give 100ms for in-flight frame promises to resolve into the array, then launch boomerang
-      window.setTimeout(() => {
+      if (boomerangTimer !== null) {
+        window.clearTimeout(boomerangTimer);
+      }
+      boomerangTimer = window.setTimeout(() => {
+        boomerangTimer = null;
         startBoomerangLoop();
       }, 100);
     };
@@ -248,6 +267,9 @@ export function SeamlessVideoBackground({
     };
 
     const startForwardPlayback = () => {
+      clearPendingTimers();
+      fallbackCleanup?.();
+      fallbackCleanup = null;
       cancelAnimationFrame(animId);
       hasCompletedFirstRun = false;
       hasTriggeredReveal = false;
@@ -284,20 +306,26 @@ export function SeamlessVideoBackground({
     };
 
     const pausePlayback = () => {
+      clearPendingTimers();
+      fallbackCleanup?.();
+      fallbackCleanup = null;
       cancelAnimationFrame(animId);
+      // Pause decoding immediately; defer seeking to 0 until after scene dissolve settles so transitions stay silky smooth
       vid.pause();
-      if (vid.currentTime !== 0) {
-        vid.currentTime = 0;
-      }
-      if (ambientRef.current) {
-        ambientRef.current.pause();
-        if (ambientRef.current.currentTime !== 0) {
-          ambientRef.current.currentTime = 0;
-        }
-      }
+      ambientRef.current?.pause();
       isBoomerangRunning = false;
       canvas.style.display = "none";
       vid.style.opacity = "1";
+
+      resetTimer = window.setTimeout(() => {
+        resetTimer = null;
+        if (vid.paused && vid.currentTime !== 0) {
+          vid.currentTime = 0;
+        }
+        if (ambientRef.current?.paused && ambientRef.current.currentTime !== 0) {
+          ambientRef.current.currentTime = 0;
+        }
+      }, 1650);
     };
 
     let unsubArrival: (() => void) | undefined;
@@ -349,6 +377,9 @@ export function SeamlessVideoBackground({
     document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
+      clearPendingTimers();
+      fallbackCleanup?.();
+      fallbackCleanup = null;
       cancelAnimationFrame(animId);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       vid.removeEventListener("timeupdate", onTimeUpdate);

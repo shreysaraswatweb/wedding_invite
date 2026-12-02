@@ -21,12 +21,14 @@
 
 .warm-regards__backdrop {
   position: absolute;
-  inset: 0;
+  inset: -2px 0;
   width: 100%;
-  height: 100%;
-  background-position: center;
-  background-size: cover;
-  background-repeat: no-repeat;
+  height: calc(100% + 4px);
+  object-fit: cover;
+  object-position: center;
+  transform: translate3d(0, 0, 0);
+  pointer-events: none;
+  user-select: none;
   z-index: 1;
 }
 
@@ -68,14 +70,15 @@
   align-items: center;
   width: 100%;
   flex-shrink: 0;
+  filter: drop-shadow(0 3px 10px rgba(180, 130, 60, 0.22));
 }
 
 .warm-regards__crest {
-  width: clamp(5.5rem, min(20vw, 15dvh), 9.5rem);
+  width: clamp(8rem, min(33vw, 20dvh), 12.5rem);
   height: auto;
   object-fit: contain;
-  filter: drop-shadow(0 3px 10px rgba(180, 130, 60, 0.22));
-  will-change: opacity, transform;
+  opacity: 0;
+  will-change: opacity, transform, filter;
 }
 
 .warm-regards__body {
@@ -100,7 +103,11 @@
   text-transform: uppercase;
   color: #942638;
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.95), 0 1px 8px rgba(255, 255, 255, 0.6);
-  will-change: opacity, transform;
+}
+
+.warm-regards__message > span {
+  opacity: 0;
+  will-change: opacity, transform, filter;
 }
 
 .warm-regards__subhead {
@@ -112,7 +119,8 @@
   text-transform: uppercase;
   color: #d96514;
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.95);
-  will-change: opacity, transform;
+  opacity: 0;
+  will-change: opacity, transform, filter;
 }
 
 .warm-regards__family {
@@ -123,7 +131,8 @@
   line-height: 1.1;
   color: #a03b50;
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.95), 0 2px 8px rgba(255, 255, 255, 0.7);
-  will-change: opacity, transform;
+  opacity: 0;
+  will-change: opacity, transform, filter;
 }
 
 .warm-regards__footer {
@@ -133,14 +142,15 @@
   width: 100%;
   flex-shrink: 0;
   margin-bottom: clamp(0.25rem, 1dvh, 0.85rem);
+  filter: drop-shadow(0 2px 10px rgba(100, 160, 175, 0.2));
 }
 
 .warm-regards__lotus {
   width: clamp(6rem, min(22vw, 15.5dvh), 10.5rem);
   height: auto;
   object-fit: contain;
-  filter: drop-shadow(0 2px 10px rgba(100, 160, 175, 0.2));
-  will-change: opacity, transform;
+  opacity: 0;
+  will-change: opacity, transform, filter;
 }
 
 @media (orientation: landscape) and (max-height: 600px) {
@@ -150,7 +160,7 @@
   }
 
   .warm-regards__crest {
-    width: clamp(4.5rem, 14vw, 6.5rem);
+    width: clamp(5.5rem, min(16vw, 22vh), 8rem);
   }
 
   .warm-regards__message {
@@ -168,5 +178,15 @@
 
   .warm-regards__lotus {
     width: clamp(5.5rem, 16vw, 8rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .warm-regards__crest,
+  .warm-regards__message > span,
+  .warm-regards__subhead,
+  .warm-regards__family,
+  .warm-regards__lotus {
+    will-change: auto;
   }
 }

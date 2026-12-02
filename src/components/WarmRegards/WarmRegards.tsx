@@ -17,49 +17,54 @@ export function WarmRegards({ active, reducedMotion }: WarmRegardsProps) {
 
   useLayoutEffect(() => {
     const el = rootRef.current;
-    if (!el || reducedMotion) return;
+    if (!el) return;
 
     const ctx = gsap.context(() => {
       const q = gsap.utils.selector(el);
       const crest = q(".warm-regards__crest");
-      const message = q(".warm-regards__message");
+      const messageLines = q(".warm-regards__message > span");
       const subhead = q(".warm-regards__subhead");
       const family = q(".warm-regards__family");
       const lotus = q(".warm-regards__lotus");
+      const allItems = [crest, ...messageLines, subhead, family, lotus];
 
       const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
 
-      tl.fromTo(
-        crest,
-        { opacity: 0, y: 16, scale: 0.94, filter: "blur(14px)" },
-        { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.75 },
-        0,
-      )
-        .fromTo(
-          message,
-          { opacity: 0, y: 14, filter: "blur(14px)" },
-          { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.7 },
-          "+=0.15",
+      if (!reducedMotion) {
+        tl.fromTo(
+          crest,
+          { opacity: 0, y: 12, scale: 0.95, filter: "blur(10px)" },
+          { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.65 },
+          0,
         )
-        .fromTo(
-          subhead,
-          { opacity: 0, y: 12, filter: "blur(14px)" },
-          { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.65 },
-          "+=0.15",
-        )
-        .fromTo(
-          family,
-          { opacity: 0, y: 12, scale: 0.96, filter: "blur(14px)" },
-          { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.75 },
-          "+=0.12",
-        )
-        .fromTo(
-          lotus,
-          { opacity: 0, y: 16, scale: 0.92, filter: "blur(14px)" },
-          { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.8 },
-          "+=0.15",
-        )
-        .set([crest, message, subhead, family, lotus], { clearProps: "transform,filter" });
+          .fromTo(
+            messageLines,
+            { opacity: 0, y: 12, filter: "blur(10px)" },
+            { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.55, stagger: 0.09 },
+            0.22,
+          )
+          .fromTo(
+            subhead,
+            { opacity: 0, y: 10, filter: "blur(10px)" },
+            { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.55 },
+            0.62,
+          )
+          .fromTo(
+            family,
+            { opacity: 0, y: 12, scale: 0.97, filter: "blur(10px)" },
+            { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.65 },
+            0.82,
+          )
+          .fromTo(
+            lotus,
+            { opacity: 0, y: 12, scale: 0.94, filter: "blur(10px)" },
+            { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.65 },
+            1.05,
+          )
+          .set(allItems, { clearProps: "transform,filter" });
+      } else {
+        tl.fromTo(allItems, { opacity: 0 }, { opacity: 1, duration: 0.4, stagger: 0.05 });
+      }
 
       const unsubBefore = onBeforeArrive("warm-regards", () => {
         tl.pause(0);
@@ -88,9 +93,13 @@ export function WarmRegards({ active, reducedMotion }: WarmRegardsProps) {
       aria-hidden={!active}
       inert={!active}
     >
-      <div
+      <img
         className="warm-regards__backdrop"
-        style={{ backgroundImage: `url(${cardBg})` }}
+        src={cardBg}
+        alt=""
+        aria-hidden="true"
+        loading="eager"
+        decoding="sync"
       />
       <div className="warm-regards__veil" />
 
@@ -101,6 +110,8 @@ export function WarmRegards({ active, reducedMotion }: WarmRegardsProps) {
             src={peacockLogo}
             alt="Royal Peacock Crest"
             aria-hidden="true"
+            loading="eager"
+            decoding="sync"
           />
         </header>
 
@@ -122,6 +133,8 @@ export function WarmRegards({ active, reducedMotion }: WarmRegardsProps) {
             src={namasteLotus}
             alt="Pranam Namaste Lotus"
             aria-hidden="true"
+            loading="eager"
+            decoding="sync"
           />
         </footer>
       </div>

@@ -311,7 +311,9 @@ export function useStageTransitions({
       if (fromCopy) gsap.set(fromCopy, { opacity: 1, autoAlpha: 1, pointerEvents: "none", y: 0 });
       if (toCopy) gsap.set(toCopy, { opacity: 0, autoAlpha: 0, pointerEvents: "none", y: 0 });
     } else {
-      // Cross-section transition (e.g. Cinema <-> WarmRegards): overlay toLayer at opacity 0 over solid fromLayer
+      // Cross-section transition (e.g. Cinema <-> WarmRegards):
+      // Hold incoming layer at zIndex 1 (backdrop visible, text still at opacity 0) while the outgoing
+      // layer fades out on top at zIndex 2 so outgoing copy never gets occluded before dissolving.
       [cinemaEl, warmRegardsEl].forEach((layer) => {
         if (!layer) return;
         layer.classList.toggle("is-current", layer === toLayer);
@@ -334,8 +336,8 @@ export function useStageTransitions({
       } else if (toLayer === warmRegardsEl && warmRegardsInner) {
         gsap.set(warmRegardsInner, { opacity: 1, y: 0 });
       }
-      if (fromLayer) gsap.set(fromLayer, { autoAlpha: 1, opacity: 1, zIndex: 1, pointerEvents: "none" });
-      if (toLayer) gsap.set(toLayer, { autoAlpha: 1, opacity: 0, zIndex: 2, pointerEvents: "auto" });
+      if (fromLayer) gsap.set(fromLayer, { autoAlpha: 1, opacity: 1, zIndex: 2, pointerEvents: "none" });
+      if (toLayer) gsap.set(toLayer, { autoAlpha: 1, opacity: 1, zIndex: 1, pointerEvents: "auto" });
     }
 
     inkController.prepare(transitionSeed, patternMode, to);
@@ -367,10 +369,13 @@ export function useStageTransitions({
       );
     }
 
-    // 2. Incoming backdrop cross-dissolves silently & smoothly over 1.45s (zero dark or white flash)
-    const revealTarget = fromLayer === toLayer ? toBg : toLayer;
-    if (revealTarget) {
-      tl.to(revealTarget, { opacity: 1, duration: 1.45, ease: "sine.inOut" }, 0.12);
+    // 2. Cross-dissolve backdrops silently & smoothly over 1.45s (zero dark or white flash)
+    if (fromLayer === toLayer) {
+      if (toBg) {
+        tl.to(toBg, { opacity: 1, duration: 1.45, ease: "sine.inOut" }, 0.12);
+      }
+    } else if (fromLayer) {
+      tl.to(fromLayer, { opacity: 0, duration: 1.45, ease: "sine.inOut" }, 0.12);
     }
 
     // 3. Destination-tinted watercolor ink blots bloom slowly (`0 -> ~0.68 -> 0`) across 2.45s
