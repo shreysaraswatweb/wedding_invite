@@ -233,15 +233,42 @@
 
 .scene-bg--two {
   position: absolute;
-  inset: -4px 0;
-  width: 100%;
-  height: calc(100% + 8px);
+  inset: -8px -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 16px);
   z-index: 3;
   opacity: 0;
   overflow: hidden;
   pointer-events: none;
   will-change: opacity;
-  background: #141022;
+  background: #090d16;
+}
+
+.scene-bg--two .seamless-video {
+  inset: -6px -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 12px);
+  background: #090d16;
+}
+
+.scene-bg--two .seamless-video__media {
+  inset: -4px -2px;
+  width: calc(100% + 4px);
+  height: calc(100% + 8px);
+  transform: scale(1.015) translateZ(0);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0px, #000 14px, #000 calc(100% - 10px), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0px, #000 14px, #000 calc(100% - 10px), transparent 100%);
+}
+
+/* Soft midnight-sky top feather prevents high-DPR mobile GPU filter/subpixel edge seams */
+.scene-bg--two::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 36px;
+  background: linear-gradient(180deg, #090d16 0px, #090d16 10px, rgba(9, 13, 22, 0.72) 18px, rgba(9, 13, 22, 0) 36px);
+  pointer-events: none;
+  z-index: 4;
 }
 
 .scene-bg--three,
@@ -423,9 +450,6 @@
 }
 
 /* ---- Countdown scene layout --------------------------------------------- */
-.scene-bg--two {
-  will-change: opacity;
-}
 
 .scene-copy--framed {
   left: 50%;
@@ -861,6 +885,81 @@
   padding-top: max(env(safe-area-inset-top), 2%);
 }
 
+/* Shared themed Directions capsule for Haldi, Wedding, and Reception */
+.scene-directions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: var(--dir-margin-top, clamp(0.45rem, 1.3dvh, 0.85rem)) auto 0;
+  padding: clamp(0.36rem, 0.92dvh, 0.48rem) clamp(1.3rem, 4vw, 1.95rem);
+  border: 1.25px solid var(--dir-border);
+  border-radius: 9999px;
+  background: var(--dir-bg);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-family: var(--font-hero-caps, "Cinzel", Georgia, serif);
+  font-size: clamp(0.66rem, 2.05vw, 0.82rem);
+  font-weight: 600;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--dir-color);
+  box-shadow: var(--dir-shadow);
+  opacity: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, color 0.25s ease;
+  will-change: opacity, transform;
+}
+
+.scene-directions:hover {
+  transform: scale(1.035);
+  background: var(--dir-bg-hover);
+  border-color: var(--dir-border-hover);
+  color: var(--dir-color-hover);
+  box-shadow: var(--dir-shadow-hover);
+}
+
+.scene-directions:active {
+  transform: scale(0.97);
+}
+
+.scene-directions:focus-visible {
+  outline: 2px solid var(--dir-border-hover);
+  outline-offset: 3px;
+}
+
+.scene-directions__icon {
+  width: clamp(0.78rem, 2.2vw, 0.94rem);
+  height: clamp(0.78rem, 2.2vw, 0.94rem);
+  flex-shrink: 0;
+  color: var(--dir-icon);
+  stroke: var(--dir-icon);
+  fill: none;
+  transition: transform 0.25s ease, stroke 0.25s ease;
+}
+
+.scene-directions:hover .scene-directions__icon {
+  transform: scale(1.08);
+}
+
+@media (orientation: landscape) and (max-height: 600px) {
+  .scene-directions {
+    margin-top: 0.18rem;
+    padding: 0.28rem 0.85rem;
+    font-size: clamp(0.55rem, 2.4vh, 0.72rem);
+  }
+
+  .scene-directions__icon {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+}
+
 .scene-copy--three {
   width: min(100vw, calc(100dvh * 9 / 16));
   height: min(100dvh, calc(100vw * 16 / 9));
@@ -967,59 +1066,15 @@
 }
 
 .scene-haldi__directions {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.55rem;
-  margin: clamp(0.48rem, 1.3dvh, 0.85rem) auto 0;
-  padding: clamp(0.36rem, 0.95dvh, 0.48rem) clamp(1.4rem, 4.2vw, 2.1rem);
-  border: 1.2px solid rgba(200, 157, 89, 0.88);
-  border-radius: 9999px;
-  background: rgba(255, 253, 247, 0.72);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  font-family: var(--font-hero-caps, "Cinzel", Georgia, serif);
-  font-size: clamp(0.68rem, 2.1vw, 0.82rem);
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  text-decoration: none;
-  color: #7c2e27;
-  box-shadow: 0 2px 10px rgba(200, 157, 89, 0.14), 0 1px 3px rgba(0, 0, 0, 0.04);
-  opacity: 0;
-  pointer-events: auto;
-  cursor: pointer;
-  touch-action: manipulation;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, color 0.25s ease;
-  will-change: opacity, transform;
-}
-
-.scene-haldi__directions:hover {
-  transform: scale(1.03);
-  background: rgba(255, 255, 255, 0.92);
-  border-color: #caa160;
-  color: #5e1f1a;
-  box-shadow: 0 4px 16px rgba(200, 157, 89, 0.26);
-}
-
-.scene-haldi__directions:active {
-  transform: scale(0.97);
-}
-
-.scene-haldi__directions:focus-visible {
-  outline: 2px solid #caa160;
-  outline-offset: 3px;
-}
-
-.scene-haldi__directions-icon {
-  width: clamp(0.78rem, 2.2vw, 0.92rem);
-  height: clamp(0.78rem, 2.2vw, 0.92rem);
-  flex-shrink: 0;
-  color: #caa160;
-  stroke: #caa160;
-  fill: none;
+  --dir-bg: linear-gradient(135deg, rgba(255, 249, 224, 0.9), rgba(254, 236, 179, 0.84));
+  --dir-bg-hover: linear-gradient(135deg, rgba(255, 245, 204, 0.97), rgba(253, 226, 148, 0.94));
+  --dir-border: rgba(229, 146, 46, 0.86);
+  --dir-border-hover: #ea580c;
+  --dir-color: #942630;
+  --dir-color-hover: #6d1820;
+  --dir-icon: #ea580c;
+  --dir-shadow: 0 3px 14px rgba(229, 146, 46, 0.2), 0 1px 3px rgba(148, 38, 48, 0.06);
+  --dir-shadow-hover: 0 5px 18px rgba(234, 88, 12, 0.28);
 }
 
 @media (orientation: landscape) and (max-height: 600px) {
@@ -1055,17 +1110,6 @@
   .scene-haldi__time {
     font-size: clamp(0.62rem, 2.9vh, 0.82rem);
     margin-top: 0.12rem;
-  }
-
-  .scene-haldi__directions {
-    margin-top: 0.18rem;
-    padding: 0.28rem 0.85rem;
-    font-size: clamp(0.55rem, 2.4vh, 0.72rem);
-  }
-
-  .scene-haldi__directions-icon {
-    width: 0.75rem;
-    height: 0.75rem;
   }
 }
 
@@ -1183,59 +1227,16 @@
 }
 
 .scene-wedding__directions {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.55rem;
-  margin: clamp(0.38rem, 1dvh, 0.65rem) auto 0;
-  padding: clamp(0.34rem, 0.85dvh, 0.44rem) clamp(1.25rem, 3.8vw, 1.85rem);
-  border: 1.2px solid rgba(200, 157, 89, 0.88);
-  border-radius: 9999px;
-  background: rgba(255, 253, 247, 0.76);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  font-family: var(--font-hero-caps, "Cinzel", Georgia, serif);
-  font-size: clamp(0.66rem, 2vw, 0.8rem);
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  text-decoration: none;
-  color: #365335;
-  box-shadow: 0 2px 10px rgba(67, 99, 66, 0.12), 0 1px 3px rgba(0, 0, 0, 0.04);
-  opacity: 0;
-  pointer-events: auto;
-  cursor: pointer;
-  touch-action: manipulation;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, color 0.25s ease;
-  will-change: opacity, transform;
-}
-
-.scene-wedding__directions:hover {
-  transform: scale(1.03);
-  background: rgba(255, 255, 255, 0.95);
-  border-color: #caa160;
-  color: #243b23;
-  box-shadow: 0 4px 16px rgba(200, 157, 89, 0.24);
-}
-
-.scene-wedding__directions:active {
-  transform: scale(0.97);
-}
-
-.scene-wedding__directions:focus-visible {
-  outline: 2px solid #caa160;
-  outline-offset: 3px;
-}
-
-.scene-wedding__directions-icon {
-  width: clamp(0.76rem, 2.1vw, 0.9rem);
-  height: clamp(0.76rem, 2.1vw, 0.9rem);
-  flex-shrink: 0;
-  color: #caa160;
-  stroke: #caa160;
-  fill: none;
+  --dir-margin-top: clamp(0.38rem, 1dvh, 0.65rem);
+  --dir-bg: linear-gradient(135deg, rgba(255, 247, 247, 0.9), rgba(252, 228, 232, 0.84));
+  --dir-bg-hover: linear-gradient(135deg, rgba(255, 240, 242, 0.97), rgba(248, 214, 220, 0.94));
+  --dir-border: rgba(190, 104, 88, 0.78);
+  --dir-border-hover: #8c1d2e;
+  --dir-color: #8c1d2e;
+  --dir-color-hover: #661220;
+  --dir-icon: #a8243a;
+  --dir-shadow: 0 3px 14px rgba(140, 29, 46, 0.14), 0 1px 3px rgba(140, 29, 46, 0.05);
+  --dir-shadow-hover: 0 5px 18px rgba(140, 29, 46, 0.24);
 }
 
 @media (orientation: landscape) and (max-height: 600px) {
@@ -1271,17 +1272,6 @@
   .scene-wedding__time {
     font-size: clamp(0.62rem, 2.9vh, 0.82rem);
     margin-top: 0.12rem;
-  }
-
-  .scene-wedding__directions {
-    margin-top: 0.18rem;
-    padding: 0.28rem 0.85rem;
-    font-size: clamp(0.55rem, 2.4vh, 0.72rem);
-  }
-
-  .scene-wedding__directions-icon {
-    width: 0.75rem;
-    height: 0.75rem;
   }
 }
 
@@ -1400,58 +1390,15 @@
 }
 
 .scene-reception__directions {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  margin: clamp(0.45rem, 1.3dvh, 0.85rem) auto 0;
-  padding: clamp(0.38rem, 1dvh, 0.55rem) clamp(1.1rem, 3.8vw, 1.55rem);
-  border: 1px solid rgba(74, 112, 68, 0.45);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  font-family: var(--font-hero-caps, "Cinzel", Georgia, serif);
-  font-size: clamp(0.65rem, 2.1vw, 0.85rem);
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  text-decoration: none;
-  color: #3b5f36;
-  box-shadow: 0 3px 14px rgba(74, 112, 68, 0.16), 0 1px 3px rgba(0, 0, 0, 0.06);
-  opacity: 0;
-  pointer-events: auto;
-  cursor: pointer;
-  touch-action: manipulation;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
-  will-change: opacity, transform;
-}
-
-.scene-reception__directions:hover {
-  transform: scale(1.04);
-  background: rgba(255, 255, 255, 0.98);
-  border-color: #3b5f36;
-  color: #274023;
-  box-shadow: 0 4px 18px rgba(74, 112, 68, 0.28);
-}
-
-.scene-reception__directions:active {
-  transform: scale(0.97);
-}
-
-.scene-reception__directions:focus-visible {
-  outline: 2px solid #3b5f36;
-  outline-offset: 3px;
-}
-
-.scene-reception__directions-icon {
-  width: clamp(0.85rem, 2.5vw, 1.05rem);
-  height: clamp(0.85rem, 2.5vw, 1.05rem);
-  flex-shrink: 0;
-  color: currentColor;
-  transition: transform 0.25s ease;
+  --dir-bg: linear-gradient(135deg, rgba(245, 252, 243, 0.92), rgba(224, 242, 220, 0.86));
+  --dir-bg-hover: linear-gradient(135deg, rgba(235, 248, 232, 0.98), rgba(210, 236, 205, 0.94));
+  --dir-border: rgba(96, 134, 90, 0.76);
+  --dir-border-hover: #3b5f36;
+  --dir-color: #355931;
+  --dir-color-hover: #213a1e;
+  --dir-icon: #4e8047;
+  --dir-shadow: 0 3px 14px rgba(74, 112, 68, 0.18), 0 1px 3px rgba(0, 0, 0, 0.05);
+  --dir-shadow-hover: 0 5px 18px rgba(74, 112, 68, 0.28);
 }
 
 @media (orientation: landscape) and (max-height: 600px) {
@@ -1491,17 +1438,6 @@
   .scene-reception__time {
     font-size: clamp(0.62rem, 2.9vh, 0.82rem);
     margin-top: 0.12rem;
-  }
-
-  .scene-reception__directions {
-    margin-top: 0.18rem;
-    padding: 0.28rem 0.85rem;
-    font-size: clamp(0.55rem, 2.4vh, 0.72rem);
-  }
-
-  .scene-reception__directions-icon {
-    width: 0.75rem;
-    height: 0.75rem;
   }
 }
 

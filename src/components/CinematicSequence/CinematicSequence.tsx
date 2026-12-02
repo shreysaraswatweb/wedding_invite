@@ -42,6 +42,43 @@ function CopyableDates({ label, dateTime }: { label: string; dateTime: string })
   );
 }
 
+function DirectionsCapsule({
+  className,
+  iconClassName,
+  href,
+  ariaLabel,
+}: {
+  className: string;
+  iconClassName: string;
+  href: string;
+  ariaLabel: string;
+}) {
+  return (
+    <a
+      className={`scene-directions ${className}`}
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={ariaLabel}
+    >
+      <svg
+        className={`scene-directions__icon ${iconClassName}`}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+      </svg>
+      <span>GET DIRECTIONS</span>
+    </a>
+  );
+}
+
 type CinematicSequenceProps = {
   active: boolean;
   activeStep?: number;
@@ -340,28 +377,12 @@ export function CinematicSequence({
 
               <p className="scene-haldi__time">7:30 PM ONWARDS</p>
 
-              <a
+              <DirectionsCapsule
                 className="scene-haldi__directions"
+                iconClassName="scene-haldi__directions-icon"
                 href="https://maps.app.goo.gl/BYWBTCGawCotxKJ86"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Get directions to Haldi ceremony venue on Google Maps (opens in a new tab)"
-              >
-                <svg
-                  className="scene-haldi__directions-icon"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  focusable="false"
-                >
-                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-                </svg>
-                <span>GET DIRECTIONS</span>
-              </a>
+                ariaLabel="Get directions to Haldi ceremony venue on Google Maps (opens in a new tab)"
+              />
             </div>
           </div>
 
@@ -383,28 +404,12 @@ export function CinematicSequence({
                 <span>BANQUET, NAGPUR</span>
               </address>
               <p className="scene-wedding__time">6:35 PM</p>
-              <a
+              <DirectionsCapsule
                 className="scene-wedding__directions"
+                iconClassName="scene-wedding__directions-icon"
                 href="https://www.google.com/maps/search/?api=1&query=Queens+Land+Celebration+Lawn+%26+Banquet+Nagpur"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Get directions to Wedding ceremony venue on Google Maps (opens in a new tab)"
-              >
-                <svg
-                  className="scene-wedding__directions-icon"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  focusable="false"
-                >
-                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-                </svg>
-                <span>GET DIRECTIONS</span>
-              </a>
+                ariaLabel="Get directions to Wedding ceremony venue on Google Maps (opens in a new tab)"
+              />
             </div>
           </div>
 
@@ -426,26 +431,12 @@ export function CinematicSequence({
                 <span>NAGPUR</span>
               </address>
               <p className="scene-reception__time">7:30 PM ONWARDS</p>
-              <a
+              <DirectionsCapsule
                 className="scene-reception__directions"
+                iconClassName="scene-reception__directions-icon"
                 href="https://www.google.com/maps/search/?api=1&query=Lamba+Celebration+Kamptee+Road+Nagpur"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Get direction to Reception venue on Google Maps (opens in a new tab)"
-              >
-                <svg
-                  className="scene-reception__directions-icon"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                  focusable="false"
-                >
-                  <path
-                    d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"
-                    fill="currentColor"
-                  />
-                </svg>
-                <span>Get Direction</span>
-              </a>
+                ariaLabel="Get directions to Reception venue on Google Maps (opens in a new tab)"
+              />
             </div>
           </div>
         </div>
