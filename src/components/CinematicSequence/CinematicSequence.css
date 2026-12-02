@@ -818,7 +818,7 @@
   margin: 0 0 clamp(1.4rem, 4dvh, 2.6rem);
   max-width: 32ch;
   font-family: "Cinzel", Georgia, serif;
-  font-weight: 500;
+  font-weight: 700;
   font-size: clamp(1.02rem, 3.4vw, 1.35rem);
   line-height: 1.55;
   letter-spacing: 0.02em;
@@ -846,11 +846,13 @@
   margin: 0 0 clamp(0.2rem, 0.7dvh, 0.45rem);
   font-family: "Golden Hopes Upright", "Golden Hopes", sans-serif;
   font-style: normal;
-  font-weight: 400;
+  font-weight: 700;
   font-size: clamp(2.9rem, 9.6vw, 4.4rem);
   line-height: 1.15;
   letter-spacing: 0.01em;
   color: #772b3b;
+  -webkit-text-stroke: 0.9px #772b3b;
+  paint-order: stroke fill;
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.5);
   will-change: opacity, transform;
 }
@@ -858,7 +860,7 @@
 .scene-formal-card__parents {
   margin: 0;
   font-family: "Cinzel", Georgia, serif;
-  font-weight: 500;
+  font-weight: 700;
   font-size: clamp(0.96rem, 3.1vw, 1.25rem);
   line-height: 1.45;
   letter-spacing: 0.025em;
@@ -876,12 +878,14 @@
   width: 100%;
   margin: clamp(0.32rem, 0.9dvh, 0.65rem) auto 0;
   text-align: center;
-  font-family: var(--font-display);
-  font-style: italic;
-  font-weight: 600;
+  font-family: "Golden Hopes Upright", "Golden Hopes", sans-serif;
+  font-style: normal;
+  font-weight: 700;
   font-size: clamp(2.65rem, 8.6vw, 3.85rem);
   line-height: 1;
   color: #9a2c22;
+  -webkit-text-stroke: 0.65px #9a2c22;
+  paint-order: stroke fill;
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.5);
   opacity: 0;
   will-change: opacity, transform;
