@@ -536,13 +536,12 @@
 
 .scene-two__dates {
   display: block;
-  font-family: var(--font-hero-caps, "Cinzel", Georgia, serif);
-  font-weight: 600;
-  font-size: clamp(0.88rem, min(5.4cqi, 1.32rem), 1.32rem);
-  letter-spacing: 0.15em;
-  padding-left: 0.15em;
-  line-height: 1.15;
-  text-transform: uppercase;
+  font-family: "Great Vibes", var(--font-script, "Alex Brush"), cursive;
+  font-weight: 400;
+  font-size: clamp(1.6rem, min(8.8cqi, 2.25rem), 2.25rem);
+  letter-spacing: 0.02em;
+  padding: 0.1rem 0.35rem;
+  line-height: 1.25;
   white-space: nowrap;
   font-variant-numeric: lining-nums;
   background: linear-gradient(180deg, #fffaf0 0%, #f1ddb0 52%, #cda255 100%);
@@ -550,7 +549,7 @@
   background-clip: text;
   color: transparent;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 2px 10px rgba(230, 211, 163, 0.32));
+  filter: drop-shadow(0 2px 10px rgba(230, 211, 163, 0.35));
 }
 
 .scene-two__dates-btn {
