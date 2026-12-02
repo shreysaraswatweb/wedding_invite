@@ -284,7 +284,7 @@ export function CinematicSequence({
           {/* Formal Wedding Invitation Card (Page 2) */}
           <div className="scene-formal-card" aria-label="Formal Wedding Invitation">
             <p className="scene-formal-card__blessing">
-              With Divine blessings and the love of our elders, we warmly invite you to grace the wedding ceremony of our children
+              Every Beautiful Beginning Has A Family Behind It And Today With Their Love And Blessings, We Begin A Beautiful New Chapter
             </p>
 
             <div className="scene-formal-card__couple">
