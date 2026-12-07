@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
+import { Analytics } from "@vercel/analytics/react";
 import { AmbientAudio } from "./components/AmbientAudio/AmbientAudio";
 import { CinematicSequence } from "./components/CinematicSequence/CinematicSequence";
 import { Stage } from "./components/Stage/Stage";
@@ -87,6 +88,7 @@ export default function App() {
         />
         <WarmRegards active={true} reducedMotion={reducedMotion} stage={stageRef} />
       </Stage>
+      <Analytics />
     </main>
   );
 }
